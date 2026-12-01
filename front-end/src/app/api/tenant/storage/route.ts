@@ -70,6 +70,14 @@ function storageView(config: TenantStorageProviderConfig | null) {
       credentialsConfigured: true,
     });
   }
+  if (config.type === "custom") {
+    return TenantStorageConnectionViewSchema.parse({
+      type: "custom",
+      uploadUrl: config.uploadUrl,
+      ...(config.publicBaseUrl ? { publicBaseUrl: config.publicBaseUrl } : {}),
+      credentialsConfigured: true,
+    });
+  }
   return TenantStorageConnectionViewSchema.parse({
     type: "s3",
     endpoint: config.endpoint,
@@ -148,7 +156,14 @@ export async function PUT(request: Request) {
     );
   }
   const targets =
-    parsed.data.type === "supabase"
+    parsed.data.type === "custom"
+      ? [
+          parsed.data.uploadUrl,
+          ...(parsed.data.publicBaseUrl
+            ? [parsed.data.publicBaseUrl]
+            : []),
+        ]
+      : parsed.data.type === "supabase"
       ? [parsed.data.projectUrl]
       : parsed.data.type === "gcs"
         ? [parsed.data.publicBaseUrl]
@@ -194,7 +209,11 @@ export async function PUT(request: Request) {
     }
   }
   const suppliedCredentials =
-    parsed.data.type === "supabase"
+    parsed.data.type === "custom"
+      ? parsed.data.apiToken
+        ? JSON.stringify({ apiToken: parsed.data.apiToken })
+        : undefined
+      : parsed.data.type === "supabase"
       ? parsed.data.serviceKey
         ? JSON.stringify({ serviceKey: parsed.data.serviceKey })
         : undefined
@@ -258,7 +277,9 @@ export async function PUT(request: Request) {
                 ? "tenant-azure-storage-account-key"
                 : parsed.data.type === "cloudinary"
                   ? "tenant-cloudinary-storage-credentials"
-                  : "tenant-s3-storage-credentials",
+                  : parsed.data.type === "custom"
+                    ? "tenant-custom-storage-credentials"
+                    : "tenant-s3-storage-credentials",
         value: suppliedCredentials,
       })
     : existing
@@ -303,6 +324,15 @@ export async function PUT(request: Request) {
                 cloudName: parsed.data.cloudName,
                 credentialsRef,
               }
+            : parsed.data.type === "custom"
+              ? {
+                  type: "custom",
+                  uploadUrl: parsed.data.uploadUrl,
+                  ...(parsed.data.publicBaseUrl
+                    ? { publicBaseUrl: parsed.data.publicBaseUrl }
+                    : {}),
+                  credentialsRef,
+                }
             : {
                 type: "s3",
                 endpoint: parsed.data.endpoint,

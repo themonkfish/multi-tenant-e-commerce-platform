@@ -8,6 +8,7 @@ import { TenantCloudinaryStorageAdapter } from "./cloudinary/tenant-cloudinary-s
 import { TenantGoogleDriveStorageAdapter } from "./gdrive/tenant-gdrive-storage";
 import { TenantDropboxStorageAdapter } from "./dropbox/tenant-dropbox-storage";
 import { TenantOneDriveStorageAdapter } from "./onedrive/tenant-onedrive-storage";
+import { TenantCustomStorageAdapter } from "./custom/tenant-custom-storage";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 
 const S3CredentialsSchema = z
@@ -61,6 +62,9 @@ const OneDriveCredentialsSchema = z
     expiresAt: z.number().int().positive(),
   })
   .strict();
+const CustomStorageCredentialsSchema = z
+  .object({ apiToken: z.string().min(1) })
+  .strict();
 
 export async function createTenantStorageAdapter(
   tenantId: string,
@@ -74,6 +78,7 @@ export async function createTenantStorageAdapter(
   | TenantGoogleDriveStorageAdapter
   | TenantDropboxStorageAdapter
   | TenantOneDriveStorageAdapter
+  | TenantCustomStorageAdapter
 > {
   const store = getPlatformStore();
   const [hosts, tenants, config] = await Promise.all([
@@ -133,6 +138,10 @@ export async function createTenantStorageAdapter(
   if (config.type === "onedrive") {
     const credentials = OneDriveCredentialsSchema.parse(secret);
     return new TenantOneDriveStorageAdapter(config, tenantId, credentials);
+  }
+  if (config.type === "custom") {
+    const credentials = CustomStorageCredentialsSchema.parse(secret);
+    return new TenantCustomStorageAdapter(config, tenantId, credentials);
   }
   const credentials = S3CredentialsSchema.parse(secret);
   return new TenantS3StorageAdapter(config, tenantId, credentials);

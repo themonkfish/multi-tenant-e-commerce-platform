@@ -322,6 +322,12 @@ export const TenantStorageProviderConfigSchema = z.discriminatedUnion("type", [
     oauthTokenRef: SecretRefSchema,
     accountEmail: z.email(),
   }),
+  z.object({
+    type: z.literal("custom"),
+    uploadUrl: z.url(),
+    credentialsRef: SecretRefSchema,
+    publicBaseUrl: z.url().optional(),
+  }),
 ]);
 
 export const TenantLogisticsProviderConfigSchema = z.discriminatedUnion("type", [
@@ -503,6 +509,17 @@ export const TenantStorageConnectionInputSchema = z.discriminatedUnion("type", [
     folderId: z.string().trim().min(1).max(512),
     accountEmail: z.email(),
   }),
+  z.object({
+    type: z.literal("custom"),
+    uploadUrl: HttpsStorageUrlSchema,
+    publicBaseUrl: HttpsStorageUrlSchema.optional(),
+    apiToken: z
+      .string()
+      .trim()
+      .min(1)
+      .max(4096)
+      .optional(),
+  }),
 ]);
 
 export const TenantStorageConnectionViewSchema = z.discriminatedUnion("type", [
@@ -550,6 +567,12 @@ export const TenantStorageConnectionViewSchema = z.discriminatedUnion("type", [
     type: z.literal("onedrive"),
     folderId: z.string(),
     accountEmail: z.email(),
+    credentialsConfigured: z.boolean(),
+  }),
+  z.object({
+    type: z.literal("custom"),
+    uploadUrl: z.string(),
+    publicBaseUrl: z.string().optional(),
     credentialsConfigured: z.boolean(),
   }),
 ]);

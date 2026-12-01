@@ -657,6 +657,9 @@ Status snapshot as of 2026-11-23:
       OneDrive OAuth authorization, encrypted refresh/access-token storage,
       tenant-scoped folder configuration, Microsoft Graph upload/deletion,
       health-check support, and signed-state callback tests are implemented.
+      Custom storage upload/delete/health adapters, encrypted bearer-token
+      credentials, HTTPS upload/CDN configuration, tenant-scoped keys, and
+      Tenant dashboard configuration controls are implemented.
       Google Cloud Storage is implemented with encrypted service-account
       credentials, tenant-scoped server-proxy uploads, public URL generation,
       deletion, and bucket health checks.

@@ -134,6 +134,15 @@ export default async function TenantDashboardPage({
             accountEmail: storageProvider.accountEmail,
             credentialsConfigured: true,
           })
+      : storageProvider.type === "custom"
+        ? TenantStorageConnectionViewSchema.parse({
+            type: "custom",
+            uploadUrl: storageProvider.uploadUrl,
+            ...(storageProvider.publicBaseUrl
+              ? { publicBaseUrl: storageProvider.publicBaseUrl }
+              : {}),
+            credentialsConfigured: true,
+          })
         : TenantStorageConnectionViewSchema.parse({
             type: "s3",
             endpoint: storageProvider.endpoint,

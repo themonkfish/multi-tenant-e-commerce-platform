@@ -18,7 +18,7 @@ export function TenantStorageProviderForm({
   const t = useTranslations("TenantStorage");
   const [connection, setConnection] = useState(initialConnection);
   const [provider, setProvider] = useState<
-    "s3" | "supabase" | "gcs" | "azure" | "cloudinary" | "gdrive" | "dropbox" | "onedrive"
+    "s3" | "supabase" | "gcs" | "azure" | "cloudinary" | "gdrive" | "dropbox" | "onedrive" | "custom"
   >(
     initialConnection?.type === "supabase"
       ? "supabase"
@@ -34,7 +34,9 @@ export function TenantStorageProviderForm({
                 ? "dropbox"
                 : initialConnection?.type === "onedrive"
                   ? "onedrive"
-              : "s3",
+                  : initialConnection?.type === "custom"
+                    ? "custom"
+                    : "s3",
   );
   const [endpoint, setEndpoint] = useState(
     initialConnection?.type === "s3" ? (initialConnection.endpoint ?? "") : "",
@@ -106,6 +108,17 @@ export function TenantStorageProviderForm({
       ? initialConnection.folderId
       : "",
   );
+  const [customUploadUrl, setCustomUploadUrl] = useState(
+    initialConnection?.type === "custom"
+      ? initialConnection.uploadUrl
+      : "",
+  );
+  const [customPublicBaseUrl, setCustomPublicBaseUrl] = useState(
+    initialConnection?.type === "custom"
+      ? (initialConnection.publicBaseUrl ?? "")
+      : "",
+  );
+  const [customApiToken, setCustomApiToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -155,6 +168,12 @@ export function TenantStorageProviderForm({
         );
         return;
       }
+      if (provider === "custom") {
+        if (!customUploadUrl.trim()) {
+          setError(t("customUploadUrlRequired"));
+          return;
+        }
+      }
       const body =
         provider === "supabase"
           ? {
@@ -190,6 +209,15 @@ export function TenantStorageProviderForm({
                   ...(cloudinaryApiSecret
                     ? { apiSecret: cloudinaryApiSecret }
                     : {}),
+                } satisfies z.infer<typeof TenantStorageConnectionInputSchema>)
+            : provider === "custom"
+              ? ({
+                  type: "custom",
+                  uploadUrl: customUploadUrl,
+                  ...(customPublicBaseUrl
+                    ? { publicBaseUrl: customPublicBaseUrl }
+                    : {}),
+                  ...(customApiToken ? { apiToken: customApiToken } : {}),
                 } satisfies z.infer<typeof TenantStorageConnectionInputSchema>)
             : ({
                 type: "s3",
@@ -359,6 +387,10 @@ export function TenantStorageProviderForm({
                           folderId: connection.folderId,
                           accountEmail: connection.accountEmail,
                         })
+                    : connection.type === "custom"
+                      ? t("configuredCustom", {
+                          uploadUrl: connection.uploadUrl,
+                        })
                     : t("configuredSupabaseBucket", {
                         bucket: connection.bucket,
                         projectUrl: connection.projectUrl,
@@ -388,6 +420,8 @@ export function TenantStorageProviderForm({
                           ? "dropbox"
                         : event.target.value === "onedrive"
                           ? "onedrive"
+                          : event.target.value === "custom"
+                            ? "custom"
                         : "s3",
             )
           }
@@ -400,6 +434,7 @@ export function TenantStorageProviderForm({
           <option value="gdrive">{t("providerGdrive")}</option>
           <option value="dropbox">{t("providerDropbox")}</option>
           <option value="onedrive">{t("providerOnedrive")}</option>
+          <option value="custom">{t("providerCustom")}</option>
         </select>
       </label>
       {provider === "supabase" ? (
@@ -553,6 +588,41 @@ export function TenantStorageProviderForm({
               onChange={(event) => setOnedriveFolderId(event.target.value)}
               placeholder="/TenantAssets"
               value={onedriveFolderId}
+            />
+          </label>
+        </div>
+      ) : provider === "custom" ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm font-medium text-slate-700 sm:col-span-2">
+            {t("customUploadUrlLabel")}
+            <input
+              className="w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
+              disabled={busy}
+              onChange={(event) => setCustomUploadUrl(event.target.value)}
+              placeholder="https://storage.example.com/upload"
+              type="url"
+              value={customUploadUrl}
+            />
+          </label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">
+            {t("customPublicBaseUrlLabel")}
+            <input
+              className="w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
+              disabled={busy}
+              onChange={(event) => setCustomPublicBaseUrl(event.target.value)}
+              placeholder="https://cdn.example.com"
+              type="url"
+              value={customPublicBaseUrl}
+            />
+          </label>
+          <label className="space-y-1 text-sm font-medium text-slate-700">
+            {t("customApiTokenLabel")}
+            <input
+              className="w-full rounded-md border border-slate-300 px-3 py-2 font-normal"
+              disabled={busy}
+              onChange={(event) => setCustomApiToken(event.target.value)}
+              type="password"
+              value={customApiToken}
             />
           </label>
         </div>
