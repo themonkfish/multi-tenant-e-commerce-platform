@@ -62,6 +62,15 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   }
+  if (
+    platformOrder.paymentMethod === "razorpay" &&
+    (platformOrder.refundedAmount ?? 0) >= platformOrder.total
+  ) {
+    return NextResponse.json(
+      { error: "order_not_refundable" },
+      { status: 409 },
+    );
+  }
 
   try {
     const refund =

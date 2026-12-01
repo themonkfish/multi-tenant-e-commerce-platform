@@ -702,6 +702,8 @@ Status snapshot as of 2026-11-23:
       Customer account deletion now purges password-reset records in both
       file and Supabase stores, and order sync retries validate tenant-scoped
       order IDs before lookup.
+      Razorpay refund requests use the remaining cumulative refund balance;
+      exhausted balances are rejected and partial balance remains paid.
 - [x] Tenant storefront preview: catalog and cart are implemented; authenticated
       checkout creates server-side order records and shows Customer-scoped order
       confirmation/history.

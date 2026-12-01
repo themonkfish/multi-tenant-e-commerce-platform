@@ -1,15 +1,22 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { getTenantPortalSession, getPlatformStore, createStripeRefund } =
+const {
+  getTenantPortalSession,
+  getPlatformStore,
+  createStripeRefund,
+  createRazorpayRefund,
+} =
   vi.hoisted(() => ({
     getTenantPortalSession: vi.fn(),
     getPlatformStore: vi.fn(),
     createStripeRefund: vi.fn(),
+    createRazorpayRefund: vi.fn(),
   }));
 
 vi.mock("@/lib/server/session", () => ({ getTenantPortalSession }));
 vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
 vi.mock("@/lib/server/stripe-payments", () => ({ createStripeRefund }));
+vi.mock("@/lib/server/razorpay-payments", () => ({ createRazorpayRefund }));
 
 import { POST } from "./route";
 
@@ -67,6 +74,71 @@ describe("POST /api/tenant/orders/refund", () => {
       order,
       paymentIntentId: "pi_test_1",
     });
+  });
+
+  it("requests the remaining Razorpay balance after a partial refund", async () => {
+    getTenantPortalSession.mockResolvedValue({
+      userId: "550e8400-e29b-41d4-a716-446655440020",
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["orders:write"],
+    });
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId: "550e8400-e29b-41d4-a716-446655440030",
+      status: "Confirmed",
+      paymentMethod: "razorpay",
+      paymentStatus: "paid",
+      paymentIntentId: "pay_test_1",
+      total: 2500,
+      refundedAmount: 500,
+      items: [],
+    };
+    getPlatformStore.mockReturnValue({
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      listTenantOrders: vi.fn().mockResolvedValue([order]),
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+    createRazorpayRefund.mockResolvedValue({
+      id: "rfnd_test_1",
+      status: "processed",
+    });
+
+    const response = await POST(refundRequest());
+
+    expect(response.status).toBe(200);
+    expect(createRazorpayRefund).toHaveBeenCalledWith({
+      order,
+      paymentIntentId: "pay_test_1",
+    });
+  });
+
+  it("rejects a Razorpay order whose remaining refund balance is exhausted", async () => {
+    getTenantPortalSession.mockResolvedValue({
+      userId: "550e8400-e29b-41d4-a716-446655440020",
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["orders:write"],
+    });
+    getPlatformStore.mockReturnValue({
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      listTenantOrders: vi.fn().mockResolvedValue([
+        {
+          id: orderId,
+          paymentMethod: "razorpay",
+          paymentStatus: "paid",
+          paymentIntentId: "pay_test_1",
+          total: 2500,
+          refundedAmount: 2500,
+        },
+      ]),
+    });
+
+    const response = await POST(refundRequest());
+
+    expect(response.status).toBe(409);
+    expect(createRazorpayRefund).not.toHaveBeenCalled();
   });
 
   it("rejects a COD or unpaid order", async () => {

@@ -221,6 +221,15 @@ export async function createRazorpayRefund(input: {
   if (input.order.paymentStatus !== "paid") {
     throw new Error("Only paid orders can be refunded");
   }
+  const alreadyRefunded = input.order.refundedAmount ?? 0;
+  if (
+    !Number.isSafeInteger(alreadyRefunded) ||
+    alreadyRefunded < 0 ||
+    alreadyRefunded >= input.order.total
+  ) {
+    throw new Error("Razorpay order refund balance is not refundable");
+  }
+  const remainingAmount = input.order.total - alreadyRefunded;
   const config = getRazorpayConfiguration();
   const response = await fetch(
     `${RAZORPAY_API}/v1/payments/${encodeURIComponent(input.paymentIntentId)}/refund`,
@@ -233,7 +242,7 @@ export async function createRazorpayRefund(input: {
           Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64"),
       },
       signal: AbortSignal.timeout(30_000),
-      body: JSON.stringify({ amount: input.order.total }),
+      body: JSON.stringify({ amount: remainingAmount }),
     },
   );
   const body = (await response.json().catch(() => null)) as

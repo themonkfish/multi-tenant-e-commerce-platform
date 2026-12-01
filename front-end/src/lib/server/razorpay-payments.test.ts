@@ -6,6 +6,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
   testRazorpayConnection,
+  createRazorpayRefund,
 } from "./razorpay-payments";
 
 const order = {
@@ -109,6 +110,44 @@ describe("Razorpay payments", () => {
         webhookSecret: "test-webhook-secret",
       }),
     ).resolves.toMatchObject({ status: "healthy" });
+  });
+
+  it("refunds only the remaining balance after a partial Razorpay refund", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_test");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "test-webhook-secret");
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ id: "rfnd_remaining", status: "processed" }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      createRazorpayRefund({
+        order: { ...order, paymentStatus: "paid", refundedAmount: 2500 },
+        paymentIntentId: "pay_R123",
+      }),
+    ).resolves.toMatchObject({
+      id: "rfnd_remaining",
+      status: "processed",
+    });
+    const init = vi.mocked(fetchMock).mock.calls[0][1];
+    expect(JSON.parse(String(init?.body))).toEqual({ amount: 7500 });
+  });
+
+  it("rejects a Razorpay refund when no remaining balance exists", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_test");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "test-webhook-secret");
+
+    await expect(
+      createRazorpayRefund({
+        order: { ...order, paymentStatus: "paid", refundedAmount: 10000 },
+        paymentIntentId: "pay_R123",
+      }),
+    ).rejects.toThrow("Razorpay order refund balance is not refundable");
   });
 
   it("returns unhealthy for timeout or rejected credentials", async () => {
