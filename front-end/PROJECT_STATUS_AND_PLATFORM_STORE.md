@@ -1000,7 +1000,8 @@ Before deploying the app:
    `0024_tenant_metadata_updates.sql`, `0025_product_reviews.sql`,
    `0026_cod_order_cancellation.sql`, `0027_order_delivery_status.sql`,
    `0028_stripe_refunds.sql`, `0029_tenant_domain_removal.sql`,
-   `0033_razorpay_payments.sql`, and `0034_partial_razorpay_refunds.sql`.
+   `0033_razorpay_payments.sql`, `0034_partial_razorpay_refunds.sql`, and
+   `0035_super_admin_recovery.sql`.
    Review each SQL file and run it in that
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or
@@ -1031,8 +1032,10 @@ switching production to the local file store.
 - The file adapter preserves older local JSON records when host records are
   added; it defaults a missing `hosts` field to an empty list.
 - Re-running `/setup` is intentionally not supported once the store is
-  initialized. There is not yet a Super Admin recovery/reset CLI. Do not delete
-  the platform state as a substitute for an account recovery process.
+  initialized. Use the audited Super Admin recovery CLI instead of deleting
+  platform state. It requires `--confirm=RESET`, supports file and Supabase
+  stores, and rotates the selected account password, TOTP secret, and recovery
+  codes. Supabase requires migration `0035_super_admin_recovery.sql`.
 - Host or tenant provider moves are not automatic. Require an explicit,
   reviewed migration/export plan, a protected pre-migration backup, secret
   rotation as needed, schema/data validation, cutover approval, and rollback

@@ -163,6 +163,23 @@ npm run platform-store:restore -- <backup-file> --force
 Stop application servers before restoring. Backup and restore are intended for
 the file platform store only; Supabase backups must be managed in Supabase.
 
+## Super Admin credential recovery
+
+When all existing password or TOTP factors are unavailable, recover the
+initialized account without deleting platform state:
+
+```powershell
+$env:SUPER_ADMIN_RECOVERY_PASSWORD="A-long-temporary-password-2026!"
+npm run super-admin:recovery -- --email=admin@example.com --confirm=RESET
+Remove-Item Env:SUPER_ADMIN_RECOVERY_PASSWORD
+```
+
+The command resets the selected account password, TOTP secret, and recovery
+codes. It prints the new password, TOTP secret, and one-time recovery codes
+once; store them securely and sign in immediately. Apply
+`supabase/migrations/0035_super_admin_recovery.sql` before using this command
+against `PLATFORM_STORE=supabase`.
+
 The `dev-demo` launcher enables a simulated checkout for this isolated demo
 store. Place an order as the demo Customer, then choose **Simulate successful
 payment** or **Simulate failed payment** on the local checkout screen. A
