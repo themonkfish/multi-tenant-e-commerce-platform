@@ -734,6 +734,9 @@ Status snapshot as of 2026-11-23:
       Offline storefront behavior now persists the cart, caches visited navigation
       documents tenant-safely, exposes a localized connectivity banner, and blocks
       checkout and discount server actions while disconnected.
+      Tenant theming now provides localized preset choices, live brand-color
+      preview, custom-color fallback, and persistence through existing branding
+      settings.
 - [x] Tenant order reporting: the Tenant Owner portal shows tenant-scoped order
       volume, gross sales excluding cancelled orders, paid and COD due counts,
       refund/cancellation counts, and shipped/delivered fulfillment counts.

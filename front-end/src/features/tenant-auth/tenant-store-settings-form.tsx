@@ -6,6 +6,11 @@ import {
   TenantStoreSettingsSchema,
   type TenantStoreSettings,
 } from "@/core/domain/host-portal";
+import {
+  findMatchingTenantThemePreset,
+  TENANT_THEME_PRESETS,
+  type TenantThemePreset,
+} from "@/core/domain/theme-presets";
 
 function csvValues(value: FormDataEntryValue | null): string[] {
   return [
@@ -64,6 +69,14 @@ export function TenantStoreSettingsForm({
 }) {
   const t = useTranslations("TenantSettings");
   const [settings, setSettings] = useState(initialSettings);
+  const [themePreset, setThemePreset] = useState<
+    TenantThemePreset["id"] | "custom"
+  >(
+    findMatchingTenantThemePreset(
+      initialSettings.branding.primaryColor,
+      initialSettings.branding.accentColor,
+    ),
+  );
   const [taxRate, setTaxRate] = useState(
     (initialSettings.tax.rateBasisPoints / 100)
       .toFixed(2)
@@ -81,6 +94,12 @@ export function TenantStoreSettingsForm({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [previewPrimary, setPreviewPrimary] = useState(
+    initialSettings.branding.primaryColor,
+  );
+  const [previewAccent, setPreviewAccent] = useState(
+    initialSettings.branding.accentColor,
+  );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -211,6 +230,14 @@ export function TenantStoreSettingsForm({
         return;
       }
       setSettings(responseSettings.data);
+      setPreviewPrimary(responseSettings.data.branding.primaryColor);
+      setPreviewAccent(responseSettings.data.branding.accentColor);
+      setThemePreset(
+        findMatchingTenantThemePreset(
+          responseSettings.data.branding.primaryColor,
+          responseSettings.data.branding.accentColor,
+        ),
+      );
       setTaxRate(
         (responseSettings.data.tax.rateBasisPoints / 100)
           .toFixed(2)
@@ -425,6 +452,10 @@ export function TenantStoreSettingsForm({
           name="primaryColor"
           type="color"
           defaultValue={settings.branding.primaryColor}
+          onChange={(event) => {
+            setPreviewPrimary(event.target.value);
+            setThemePreset("custom");
+          }}
           required
         />
       </label>
@@ -435,9 +466,87 @@ export function TenantStoreSettingsForm({
           name="accentColor"
           type="color"
           defaultValue={settings.branding.accentColor}
+          onChange={(event) => {
+            setPreviewAccent(event.target.value);
+            setThemePreset("custom");
+          }}
           required
         />
       </label>
+      <fieldset className="space-y-3 rounded-md border border-slate-200 p-4 sm:col-span-2">
+        <legend className="px-1 text-sm font-semibold">
+          {t("themePreset")}
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {TENANT_THEME_PRESETS.map((preset) => (
+            <button
+              className="rounded-md border p-3 text-left text-sm font-medium transition hover:-translate-y-0.5 disabled:opacity-60"
+              disabled={busy}
+              key={preset.id}
+              type="button"
+              onClick={() => {
+                setThemePreset(preset.id);
+                setPreviewPrimary(preset.primaryColor);
+                setPreviewAccent(preset.accentColor);
+                const primaryInput = document.querySelector<HTMLInputElement>(
+                  'input[name="primaryColor"]',
+                );
+                const accentInput = document.querySelector<HTMLInputElement>(
+                  'input[name="accentColor"]',
+                );
+                if (primaryInput) primaryInput.value = preset.primaryColor;
+                if (accentInput) accentInput.value = preset.accentColor;
+              }}
+              style={{
+                borderColor:
+                  themePreset === preset.id ? preset.primaryColor : "#CBD5E1",
+              }}
+            >
+              <span
+                className="mb-2 block h-8 rounded"
+                style={{
+                  background: `linear-gradient(135deg, ${preset.primaryColor} 0%, ${preset.accentColor} 100%)`,
+                }}
+              />
+              {t(`theme${preset.id[0].toUpperCase()}${preset.id.slice(1)}`)}
+            </button>
+          ))}
+          <button
+            className="rounded-md border p-3 text-left text-sm font-medium"
+            type="button"
+            onClick={() => setThemePreset("custom")}
+            style={{
+              borderColor:
+                themePreset === "custom" ? previewPrimary : "#CBD5E1",
+            }}
+          >
+            <span
+              className="mb-2 block h-8 rounded"
+              style={{
+                background: `linear-gradient(135deg, ${previewPrimary} 0%, ${previewAccent} 100%)`,
+              }}
+            />
+            {t("themeCustom")}
+          </button>
+        </div>
+        <div
+          className="rounded-lg border p-4"
+          style={{
+            borderColor: `${previewPrimary}33`,
+            background: `linear-gradient(135deg, ${previewPrimary}12, ${previewAccent}12)`,
+          }}
+        >
+          <p
+            className="text-xs font-semibold uppercase tracking-wide"
+            style={{ color: previewAccent }}
+          >
+            {t("themePreview")}
+          </p>
+          <p className="mt-1 font-semibold" style={{ color: previewPrimary }}>
+            {settings.branding.name || t("themePreviewStore")}
+          </p>
+        </div>
+      </fieldset>
       <label className="space-y-1 text-sm font-medium">
         {t("defaultLocale")}
         <input
