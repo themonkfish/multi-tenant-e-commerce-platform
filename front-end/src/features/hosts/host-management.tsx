@@ -31,6 +31,12 @@ function describeHostError(error: unknown, t: (key: string) => string): string {
   if (error === "host_domain_limit_exceeded") {
     return t("domainLimitExceeded");
   }
+  if (error === "host_tenant_limit_below_usage") {
+    return t("tenantLimitBelowUsage");
+  }
+  if (error === "host_domain_limit_below_usage") {
+    return t("domainLimitBelowUsage");
+  }
   if (error === "rate_limited") {
     return t("tooManyChanges");
   }

@@ -329,6 +329,51 @@ describe("FilePlatformStore", () => {
     ).resolves.toBeNull();
   });
 
+  it("rejects lowering host limits below current tenant or domain usage", async () => {
+    const store = await createStore();
+    const host = hostConfig({ status: "active" });
+    await store.createHost(host, hostAudit());
+    await store.createTenantForHost(
+      tenantRecord({
+        hostId: host.id,
+        domains: ["tenant.example.com"],
+      }),
+      hostAudit("tenant.created"),
+    );
+
+    await expect(
+      store.updateHost(
+        host.id,
+        {
+          slug: host.slug,
+          name: host.name,
+          plan: host.plan,
+          maxTenants: 0,
+          maxCustomDomains: 1,
+          domains: ["shop.example.com"],
+        },
+        new Date().toISOString(),
+        hostAudit("host.updated"),
+      ),
+    ).rejects.toThrow("Host tenant limit");
+
+    await expect(
+      store.updateHost(
+        host.id,
+        {
+          slug: host.slug,
+          name: host.name,
+          plan: host.plan,
+          maxTenants: 10,
+          maxCustomDomains: 1,
+          domains: ["shop.example.com"],
+        },
+        new Date().toISOString(),
+        hostAudit("host.updated"),
+      ),
+    ).rejects.toThrow("Host custom-domain limit");
+  });
+
   it("deletes an empty host and rejects deletion with tenants", async () => {
     const store = await createStore();
     const host = hostConfig();

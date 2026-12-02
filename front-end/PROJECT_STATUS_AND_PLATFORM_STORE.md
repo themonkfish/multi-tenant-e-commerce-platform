@@ -742,6 +742,9 @@ Status snapshot as of 2026-11-23:
       test/live metadata mismatches explicitly.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
+      Host updates now reject lower tenant or custom-domain limits when they
+      would fall below current usage, consistently in route, file-store, and
+      Supabase migration guards.
       Host and Super Admin custom-domain normalization now rejects IP addresses,
       malformed labels, missing TLDs, and unparsable domains. Domain create,
       verify, readiness, claim cancellation, removal, limits, and route tests
@@ -1049,7 +1052,8 @@ Before deploying the app:
    `0028_stripe_refunds.sql`, `0029_tenant_domain_removal.sql`,
    `0033_razorpay_payments.sql`, `0034_partial_razorpay_refunds.sql`, and
    `0035_super_admin_recovery.sql`, `0036_tenant_webhooks.sql`,
-   `0037_super_admin_accounts.sql`, and `0038_host_staff_accounts.sql`.
+   `0037_super_admin_accounts.sql`, `0038_host_staff_accounts.sql`, and
+   `0039_host_limit_guards.sql`.
    Review each SQL file and run it in that
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or

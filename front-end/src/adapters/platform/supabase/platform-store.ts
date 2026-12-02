@@ -567,6 +567,14 @@ export class SupabasePlatformStore implements PlatformStore {
       p_audit_created_at: auditEvent.createdAt,
     });
     if (error) {
+      if (/tenant limit cannot be below current usage/i.test(error.message)) {
+        throw new Error("Host tenant limit cannot be below current usage");
+      }
+      if (/custom-domain limit cannot be below current usage/i.test(error.message)) {
+        throw new Error(
+          "Host custom-domain limit cannot be below current usage",
+        );
+      }
       if (/already exists|unique/i.test(error.message)) {
         throw new Error("A host with this slug or domain already exists");
       }

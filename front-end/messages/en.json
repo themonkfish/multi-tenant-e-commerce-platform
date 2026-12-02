@@ -923,6 +923,8 @@
     "slugOrDomainInUse": "That host slug or domain is already in use.",
     "invalidDomains": "Enter host domains as names only, such as shop.example.com.",
     "domainLimitExceeded": "The number of domains exceeds this host's configured limit.",
+    "tenantLimitBelowUsage": "The tenant limit cannot be lower than the current tenant count.",
+    "domainLimitBelowUsage": "The domain limit cannot be lower than the current host or tenant domain usage.",
     "tooManyChanges": "Too many changes. Wait a few minutes and try again.",
     "requestFailed": "The request could not be completed. Please try again.",
     "ownerAlreadyExists": "This email already has a host-owner account.",

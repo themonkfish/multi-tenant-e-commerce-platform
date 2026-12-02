@@ -924,6 +924,8 @@
     "slugOrDomainInUse": "Ce slug ou domaine hôte est déjà utilisé.",
     "invalidDomains": "Saisissez les domaines hôte sous forme de noms uniquement, comme shop.example.com.",
     "domainLimitExceeded": "Le nombre de domaines dépasse la limite configurée pour cet hôte.",
+    "tenantLimitBelowUsage": "La limite de locataires ne peut pas être inférieure au nombre actuel de locataires.",
+    "domainLimitBelowUsage": "La limite de domaines ne peut pas être inférieure à l’utilisation actuelle des domaines de l’hôte ou des locataires.",
     "tooManyChanges": "Trop de modifications. Attendez quelques minutes puis réessayez.",
     "requestFailed": "Impossible de terminer la requête. Veuillez réessayer.",
     "ownerAlreadyExists": "Cette adresse e-mail possède déjà un compte propriétaire hôte.",

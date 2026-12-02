@@ -96,6 +96,30 @@ export async function PATCH(request: Request, { params }: HostRouteProps) {
     }
 
     const existingHosts = await store.listHosts();
+    const hostTenants = await store.listTenantsForHost(hostId);
+    if (hostTenants.length > detailsParsed.data.maxTenants) {
+      return NextResponse.json(
+        { error: "host_tenant_limit_below_usage" },
+        { status: 409 },
+      );
+    }
+    const hostDomainUsage =
+      normalizedDomains.length +
+      hostTenants.reduce(
+        (count, tenant) => count + tenant.domains.length,
+        0,
+      ) +
+      (
+        typeof store.listTenantDomainClaims === "function"
+          ? await store.listTenantDomainClaims(hostId)
+          : []
+      ).length;
+    if (hostDomainUsage > detailsParsed.data.maxCustomDomains) {
+      return NextResponse.json(
+        { error: "host_domain_limit_below_usage" },
+        { status: 409 },
+      );
+    }
     const duplicateSlug = existingHosts.some(
       (host) => host.id !== hostId && host.slug === detailsParsed.data.slug,
     );
@@ -141,6 +165,24 @@ export async function PATCH(request: Request, { params }: HostRouteProps) {
       }
       return NextResponse.json({ host });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        /tenant limit cannot be below current usage/i.test(error.message)
+      ) {
+        return NextResponse.json(
+          { error: "host_tenant_limit_below_usage" },
+          { status: 409 },
+        );
+      }
+      if (
+        error instanceof Error &&
+        /custom-domain limit cannot be below current usage/i.test(error.message)
+      ) {
+        return NextResponse.json(
+          { error: "host_domain_limit_below_usage" },
+          { status: 409 },
+        );
+      }
       if (
         error instanceof Error &&
         /already exists|already exist/i.test(error.message)

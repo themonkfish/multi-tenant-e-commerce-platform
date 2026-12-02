@@ -593,6 +593,24 @@ export class FilePlatformStore implements PlatformStore {
       ) {
         throw new Error("A host with this slug already exists");
       }
+      const hostTenants = state.tenants.filter(
+        (tenant) => tenant.hostId === id,
+      );
+      if (hostTenants.length > input.maxTenants) {
+        throw new Error("Host tenant limit cannot be below current usage");
+      }
+      const assignedDomains =
+        input.domains.length +
+        hostTenants.reduce(
+          (count, tenant) => count + tenant.domains.length,
+          0,
+        ) +
+        state.tenantDomainClaims.filter((claim) => claim.hostId === id).length;
+      if (assignedDomains > input.maxCustomDomains) {
+        throw new Error(
+          "Host custom-domain limit cannot be below current usage",
+        );
+      }
       const existingDomains = new Set([
         ...state.hosts.flatMap((candidate) =>
           candidate.id === id ? [] : candidate.domains,
