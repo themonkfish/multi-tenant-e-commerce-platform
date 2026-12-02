@@ -724,6 +724,10 @@ Status snapshot as of 2026-11-23:
       Demo payment success/failure, COD checkout, COD cancellation, and
       account-history flows now have browser coverage through the local E2E
       fixture.
+      Razorpay checkout/customer return now verifies signed payment responses
+      before reconciliation, and webhook notes reject test/live mode mismatches.
+      Stripe Checkout retrieval and webhook verification now reject livemode and
+      test/live metadata mismatches explicitly.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host and Super Admin custom-domain normalization now rejects IP addresses,

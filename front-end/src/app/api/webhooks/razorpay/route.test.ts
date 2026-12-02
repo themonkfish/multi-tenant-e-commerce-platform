@@ -1,12 +1,14 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { getPlatformStore, createTenantOrderAdapter } = vi.hoisted(() => ({
-  getPlatformStore: vi.fn(),
-  createTenantOrderAdapter: vi.fn(),
-}));
+const { getPlatformStore, getSecretVault, createTenantOrderAdapter } =
+  vi.hoisted(() => ({
+    getPlatformStore: vi.fn(),
+    getSecretVault: vi.fn(),
+    createTenantOrderAdapter: vi.fn(),
+  }));
 
-vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
+vi.mock("@/lib/server/platform", () => ({ getPlatformStore, getSecretVault }));
 vi.mock("@/adapters/data/rest/tenant-catalog", () => ({
   createTenantCatalogAdapter: vi.fn(),
 }));
@@ -47,16 +49,63 @@ describe("POST /api/webhooks/razorpay", () => {
     vi.unstubAllEnvs();
   });
 
+  it("rejects payment metadata from a different configured mode", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_test");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", webhookSecret);
+    getPlatformStore.mockReturnValue({
+      listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([{ id: tenantId, hostId }]),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: {
+          razorpayConfig: { credentialsRef: "secret-ref" },
+        },
+      }),
+    });
+    getSecretVault.mockReturnValue({
+      getSecret: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          keyId: "rzp_live_test",
+          keySecret: "test-secret",
+          webhookSecret,
+        }),
+      ),
+    });
+    const response = await POST(
+      request({
+        event: "payment.captured",
+        payload: {
+          payment: {
+            entity: {
+              id: "pay_R123",
+              order_id: "order_R123",
+              amount: 10000,
+              currency: "INR",
+              notes: {
+                tenantId,
+                customerId,
+                orderId,
+                paymentMode: "test",
+              },
+            },
+          },
+        },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "payment_mode_mismatch",
+    });
+  });
+
   it("rejects an invalid webhook signature", async () => {
     vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", webhookSecret);
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_test");
     vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
 
     const response = await POST(
-      request(
-        { event: "payment.captured", payload: {} },
-        "0".repeat(64),
-      ),
+      request({ event: "payment.captured", payload: {} }, "0".repeat(64)),
     );
 
     expect(response.status).toBe(401);
@@ -113,9 +162,7 @@ describe("POST /api/webhooks/razorpay", () => {
       getCustomerOrder: vi.fn().mockResolvedValue(order),
       updateCustomerOrderPayment: vi.fn().mockResolvedValue(updated),
       listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
-      listTenantsForHost: vi
-        .fn()
-        .mockResolvedValue([{ id: tenantId, hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([{ id: tenantId, hostId }]),
       appendAuditEvent: vi.fn().mockResolvedValue(undefined),
       commitDiscountRedemption: vi.fn(),
     });
@@ -172,9 +219,7 @@ describe("POST /api/webhooks/razorpay", () => {
       .mockResolvedValue({ ...order, refundedAmount: 2500 });
     getPlatformStore.mockReturnValue({
       listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
-      listTenantsForHost: vi
-        .fn()
-        .mockResolvedValue([{ id: tenantId, hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([{ id: tenantId, hostId }]),
       listTenantOrders: vi.fn().mockResolvedValue([order]),
       updateCustomerOrderPayment,
       appendAuditEvent: vi.fn().mockResolvedValue(undefined),
@@ -233,9 +278,7 @@ describe("POST /api/webhooks/razorpay", () => {
     };
     getPlatformStore.mockReturnValue({
       listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
-      listTenantsForHost: vi
-        .fn()
-        .mockResolvedValue([{ id: tenantId, hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([{ id: tenantId, hostId }]),
       listTenantOrders: vi.fn().mockResolvedValue([order]),
       updateCustomerOrderPayment: vi.fn(),
     });
@@ -283,9 +326,7 @@ describe("POST /api/webhooks/razorpay", () => {
     };
     getPlatformStore.mockReturnValue({
       listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
-      listTenantsForHost: vi
-        .fn()
-        .mockResolvedValue([{ id: tenantId, hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([{ id: tenantId, hostId }]),
       listTenantOrders: vi.fn().mockResolvedValue([order]),
       updateCustomerOrderPayment: vi
         .fn()

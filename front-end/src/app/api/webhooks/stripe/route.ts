@@ -6,6 +6,7 @@ import { getPlatformStore } from "@/lib/server/platform";
 import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
 import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
 import {
+  StripePaymentModeMismatchError,
   StripePaymentConfigurationError,
   verifyStripeWebhookEvent,
 } from "@/lib/server/stripe-payments";
@@ -49,6 +50,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "payment_not_configured" },
         { status: 503 },
+      );
+    }
+    if (error instanceof StripePaymentModeMismatchError) {
+      recordObservabilityMetric("stripe.webhook.mode_mismatch");
+      return NextResponse.json(
+        { error: "payment_mode_mismatch" },
+        { status: 400 },
       );
     }
     recordObservabilityMetric("stripe.webhook.invalid_signature");

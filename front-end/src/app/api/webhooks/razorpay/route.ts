@@ -107,6 +107,7 @@ export async function POST(request: Request) {
       ? preliminaryNotes.tenantId
       : "";
   let tenantWebhookSecret: string | undefined;
+  let tenantRazorpayMode: "test" | "live" | undefined;
   if (preliminaryTenantId) {
     const parsedTenant = z.uuid().safeParse(preliminaryTenantId);
     if (parsedTenant.success) {
@@ -114,14 +115,11 @@ export async function POST(request: Request) {
       const hosts = await store.listHosts();
       for (const host of hosts) {
         const tenants = await store.listTenantsForHost(host.id);
-        if (!tenants.some((tenant) => tenant.id === parsedTenant.data)) continue;
+        if (!tenants.some((tenant) => tenant.id === parsedTenant.data))
+          continue;
         const settings =
           typeof store.getTenantStoreSettings === "function"
-            ? await store.getTenantStoreSettings(
-                parsedTenant.data,
-                host.id,
-                "",
-              )
+            ? await store.getTenantStoreSettings(parsedTenant.data, host.id, "")
             : null;
         if (!settings) break;
         const config = settings.payments.razorpayConfig;
@@ -131,9 +129,15 @@ export async function POST(request: Request) {
               config.credentialsRef,
             );
             const parsedSecret = JSON.parse(secret) as {
+              keyId?: string;
               webhookSecret?: string;
             };
             tenantWebhookSecret = parsedSecret.webhookSecret;
+            if (parsedSecret.keyId) {
+              tenantRazorpayMode = parsedSecret.keyId.startsWith("rzp_live_")
+                ? "live"
+                : "test";
+            }
           } catch {
             tenantWebhookSecret = undefined;
           }
@@ -165,7 +169,10 @@ export async function POST(request: Request) {
   if (parsed.data.event === "refund.processed") {
     const refund = parsed.data.payload.refund?.entity;
     if (!refund) {
-      return NextResponse.json({ error: "invalid_refund_metadata" }, { status: 400 });
+      return NextResponse.json(
+        { error: "invalid_refund_metadata" },
+        { status: 400 },
+      );
     }
     const notes = refund.notes;
     let hostId = "";
@@ -181,17 +188,18 @@ export async function POST(request: Request) {
     for (let index = 0; index < hosts.length; index += 1) {
       const host = hosts[index];
       const tenants = tenantRecords[index] ?? [];
-      if (tenantId && !tenants.some((tenant) => tenant.id === tenantId)) continue;
+      if (tenantId && !tenants.some((tenant) => tenant.id === tenantId))
+        continue;
       const tenantsToSearch = tenantId
         ? tenants.filter((tenant) => tenant.id === tenantId)
         : tenants;
       for (const tenant of tenantsToSearch) {
         const candidates = await getPlatformStore().listTenantOrders(tenant.id);
         const candidate = candidates.find((item) =>
-        orderId
-          ? item.id === orderId
-          : item.paymentMethod === "razorpay" &&
-            item.paymentIntentId === refund.payment_id,
+          orderId
+            ? item.id === orderId
+            : item.paymentMethod === "razorpay" &&
+              item.paymentIntentId === refund.payment_id,
         );
         if (candidate) {
           hostId = host.id;
@@ -242,8 +250,7 @@ export async function POST(request: Request) {
         eventId: createRazorpayEventId(parsed.data),
       });
     }
-    const refundedAmount =
-      (order.refundedAmount ?? 0) + refund.amount;
+    const refundedAmount = (order.refundedAmount ?? 0) + refund.amount;
     if (refundedAmount > order.total) {
       return NextResponse.json(
         { error: "payment_details_mismatch" },
@@ -328,25 +335,42 @@ export async function POST(request: Request) {
     });
   }
   const entity =
-    parsed.data.payload.payment?.entity ??
-    parsed.data.payload.order?.entity;
+    parsed.data.payload.payment?.entity ?? parsed.data.payload.order?.entity;
   if (!entity) {
     return NextResponse.json({ received: true });
   }
   const notes =
     parsed.data.payload.payment?.entity.notes ??
     parsed.data.payload.order?.entity.notes;
+  const webhookPaymentMode =
+    typeof notes?.paymentMode === "string" ? notes.paymentMode : undefined;
+  if (
+    webhookPaymentMode &&
+    tenantRazorpayMode &&
+    webhookPaymentMode !== tenantRazorpayMode
+  ) {
+    return NextResponse.json(
+      { error: "payment_mode_mismatch" },
+      { status: 400 },
+    );
+  }
   const tenantId = typeof notes?.tenantId === "string" ? notes.tenantId : "";
   const customerId =
     typeof notes?.customerId === "string" ? notes.customerId : "";
   const orderId = typeof notes?.orderId === "string" ? notes.orderId : "";
   if (!tenantId || !customerId || !orderId) {
-    return NextResponse.json({ error: "invalid_order_metadata" }, { status: 400 });
+    return NextResponse.json(
+      { error: "invalid_order_metadata" },
+      { status: 400 },
+    );
   }
   const parsedTenant = z.uuid().safeParse(tenantId);
   const parsedCustomer = z.uuid().safeParse(customerId);
   if (!parsedTenant.success || !parsedCustomer.success) {
-    return NextResponse.json({ error: "invalid_order_metadata" }, { status: 400 });
+    return NextResponse.json(
+      { error: "invalid_order_metadata" },
+      { status: 400 },
+    );
   }
   const store = getPlatformStore();
   const order = await store.getCustomerOrder(
@@ -413,17 +437,15 @@ export async function POST(request: Request) {
       const tenantRecords = await Promise.all(
         hosts.map((host) => store.listTenantsForHost(host.id)),
       );
-      const hostId =
-        tenantRecords.flat().find((tenant) => tenant.id === parsedTenant.data)
-          ?.hostId;
+      const hostId = tenantRecords
+        .flat()
+        .find((tenant) => tenant.id === parsedTenant.data)?.hostId;
       if (hostId) {
         const catalog = await createTenantCatalogAdapter(
           parsedTenant.data,
           hostId,
         );
-        await catalog.releaseInventory(
-          `${order.id}-${order.paymentAttempt}`,
-        );
+        await catalog.releaseInventory(`${order.id}-${order.paymentAttempt}`);
       }
     }
     if (order.discountCode) {
@@ -451,10 +473,7 @@ export async function POST(request: Request) {
       );
     }
     if (paidOrder.discountCode) {
-      await store.commitDiscountRedemption(
-        parsedTenant.data,
-        paidOrder.id,
-      );
+      await store.commitDiscountRedemption(parsedTenant.data, paidOrder.id);
     }
     if (paidOrder.backendSyncStatus !== "synced") {
       try {

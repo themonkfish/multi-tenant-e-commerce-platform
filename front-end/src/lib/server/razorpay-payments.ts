@@ -102,14 +102,12 @@ export async function createRazorpayCheckoutOrder(input: {
       },
     }),
   });
-  const body = (await response.json().catch(() => null)) as
-    | {
-        id?: string;
-        amount?: number;
-        currency?: string;
-        error?: { description?: string };
-      }
-    | null;
+  const body = (await response.json().catch(() => null)) as {
+    id?: string;
+    amount?: number;
+    currency?: string;
+    error?: { description?: string };
+  } | null;
   if (!response.ok || !body?.id || body.amount !== input.order.total) {
     throw new Error(
       body?.error?.description || "Razorpay order creation failed",
@@ -129,8 +127,9 @@ export function verifyRazorpayPaymentSignature(input: {
   orderId: string;
   paymentId: string;
   signature: string;
+  keySecret?: string;
 }): boolean {
-  const { keySecret } = getRazorpayConfiguration();
+  const keySecret = input.keySecret ?? getRazorpayConfiguration().keySecret;
   const expected = createHmac("sha256", keySecret)
     .update(`${input.orderId}|${input.paymentId}`)
     .digest("hex");
@@ -187,20 +186,15 @@ export async function testRazorpayConnection(input?: {
     throw error;
   }
   try {
-    const response = await fetch(
-      `${RAZORPAY_API}/v1/payments?count=1`,
-      {
-        method: "GET",
-        headers: {
-          Authorization:
-            "Basic " +
-            Buffer.from(`${config.keyId}:${config.keySecret}`).toString(
-              "base64",
-            ),
-        },
-        signal: AbortSignal.timeout(10_000),
+    const response = await fetch(`${RAZORPAY_API}/v1/payments?count=1`, {
+      method: "GET",
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64"),
       },
-    );
+      signal: AbortSignal.timeout(10_000),
+    });
     await response.arrayBuffer().catch(() => undefined);
     return {
       status: response.ok ? "healthy" : "unhealthy",
@@ -245,9 +239,10 @@ export async function createRazorpayRefund(input: {
       body: JSON.stringify({ amount: remainingAmount }),
     },
   );
-  const body = (await response.json().catch(() => null)) as
-    | { id?: string; status?: string }
-    | null;
+  const body = (await response.json().catch(() => null)) as {
+    id?: string;
+    status?: string;
+  } | null;
   if (!response.ok || !body?.id) {
     throw new Error("Razorpay refund failed");
   }

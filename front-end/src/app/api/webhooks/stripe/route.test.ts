@@ -6,12 +6,14 @@ const {
   createTenantOrderAdapter,
   syncCustomerOrderToTenant,
   verifyStripeWebhookEvent,
+  StripePaymentModeMismatchError,
 } = vi.hoisted(() => ({
   getPlatformStore: vi.fn(),
   createTenantCatalogAdapter: vi.fn(),
   createTenantOrderAdapter: vi.fn(),
   syncCustomerOrderToTenant: vi.fn(),
   verifyStripeWebhookEvent: vi.fn(),
+  StripePaymentModeMismatchError: class StripePaymentModeMismatchError extends Error {},
 }));
 
 vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
@@ -26,6 +28,7 @@ vi.mock("@/lib/server/customer-order-sync", () => ({
 }));
 vi.mock("@/lib/server/stripe-payments", () => ({
   verifyStripeWebhookEvent,
+  StripePaymentModeMismatchError,
   StripePaymentConfigurationError: class StripePaymentConfigurationError extends Error {},
 }));
 
@@ -69,6 +72,19 @@ function webhookRequest() {
 
 describe("Stripe payment webhook", () => {
   afterEach(() => vi.clearAllMocks());
+
+  it("returns a specific mismatch response for cross-mode Stripe events", async () => {
+    vi.mocked(verifyStripeWebhookEvent).mockImplementation(() => {
+      throw new StripePaymentModeMismatchError();
+    });
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "payment_mode_mismatch",
+    });
+  });
 
   it("records a fully refunded paid order", async () => {
     const order = {

@@ -189,8 +189,13 @@ export async function createStripeCheckoutSession(input: {
 }
 
 export async function retrieveStripeCheckoutSession(sessionId: string) {
-  const { secretKey } = getStripeConfiguration();
-  return createStripeClient(secretKey).checkout.sessions.retrieve(sessionId);
+  const { secretKey, mode } = getStripeConfiguration();
+  const checkout =
+    await createStripeClient(secretKey).checkout.sessions.retrieve(sessionId);
+  if (checkout.livemode !== (mode === "live")) {
+    throw new StripePaymentModeMismatchError();
+  }
+  return checkout;
 }
 
 export async function createStripeRefund(input: {

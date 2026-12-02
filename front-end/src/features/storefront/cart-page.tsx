@@ -246,10 +246,32 @@ export function StorefrontCartPage({
       name: checkout.name,
       description: checkout.description,
       order_id: checkout.orderId,
-      handler: () => {
-        router.push(
-          `/${locale}/checkout/success?orderId=${encodeURIComponent(orderId)}`,
-        );
+      handler: (response) => {
+        void (async () => {
+          try {
+            const reconcile = await fetch(
+              `/api/customer/orders/${encodeURIComponent(orderId)}/reconcile-razorpay`,
+              {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  razorpayOrderId: response.razorpay_order_id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpaySignature: response.razorpay_signature,
+                }),
+              },
+            );
+            if (!reconcile.ok) {
+              setError(t("errors.paymentUnavailable"));
+              return;
+            }
+            router.push(
+              `/${locale}/checkout/success?orderId=${encodeURIComponent(orderId)}`,
+            );
+          } catch {
+            setError(t("errors.paymentUnavailable"));
+          }
+        })();
       },
       prefill: {
         name: deliveryAddress.fullName,
