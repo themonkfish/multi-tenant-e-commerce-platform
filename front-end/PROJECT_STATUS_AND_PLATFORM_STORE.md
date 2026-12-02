@@ -714,6 +714,8 @@ Status snapshot as of 2026-11-23:
       Stripe Checkout success now reconciles the session directly, commits
       inventory and discounts, retries Tenant order delivery, and rolls back
       reservations/discounts when provider session creation fails.
+      Outgoing webhook emission is now best-effort and cannot invalidate or
+      regress an authoritative checkout/order creation result.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host and Super Admin custom-domain normalization now rejects IP addresses,

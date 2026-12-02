@@ -31,58 +31,68 @@ export async function emitTenantWebhook(input: {
   data: Record<string, unknown>;
   queueRetries?: boolean;
 }): Promise<void> {
-  const store = getPlatformStore();
-  const config = await store.getTenantWebhookConfig(
-    input.tenantId,
-    input.hostId,
-  );
-  if (!config?.active || !config.events.includes(input.event)) return;
+  try {
+    const store = getPlatformStore();
+    if (
+      typeof store.getTenantWebhookConfig !== "function" ||
+      typeof store.createTenantWebhookDelivery !== "function"
+    ) {
+      return;
+    }
+    const config = await store.getTenantWebhookConfig(
+      input.tenantId,
+      input.hostId,
+    );
+    if (!config?.active || !config.events.includes(input.event)) return;
 
-  const now = new Date().toISOString();
-  const payload: TenantWebhookPayload = {
-    id: randomUUID(),
-    tenantId: input.tenantId,
-    event: input.event,
-    createdAt: now,
-    data: input.data,
-  };
-  const delivery = await store.createTenantWebhookDelivery({
-    id: randomUUID(),
-    tenantId: input.tenantId,
-    hostId: input.hostId,
-    webhookId: config.id,
-    eventType: input.event,
-    payload: payload as unknown as Record<string, unknown>,
-    status: "pending",
-    attempts: 0,
-    createdAt: now,
-    updatedAt: now,
-  });
-
-  if (input.queueRetries === false) {
-    await deliverTenantWebhook({
+    const now = new Date().toISOString();
+    const payload: TenantWebhookPayload = {
+      id: randomUUID(),
+      tenantId: input.tenantId,
+      event: input.event,
+      createdAt: now,
+      data: input.data,
+    };
+    const delivery = await store.createTenantWebhookDelivery({
+      id: randomUUID(),
       tenantId: input.tenantId,
       hostId: input.hostId,
-      deliveryId: delivery.id,
-      queueRetries: false,
+      webhookId: config.id,
+      eventType: input.event,
+      payload: payload as unknown as Record<string, unknown>,
+      status: "pending",
+      attempts: 0,
+      createdAt: now,
+      updatedAt: now,
     });
-  } else {
-    const queued = await enqueueBackgroundEvent({
-      name: "webhook/delivery.requested",
-      data: {
-        tenantId: input.tenantId,
-        hostId: input.hostId,
-        deliveryId: delivery.id,
-      },
-    });
-    if (!queued) {
+
+    if (input.queueRetries === false) {
       await deliverTenantWebhook({
         tenantId: input.tenantId,
         hostId: input.hostId,
         deliveryId: delivery.id,
         queueRetries: false,
       });
+    } else {
+      const queued = await enqueueBackgroundEvent({
+        name: "webhook/delivery.requested",
+        data: {
+          tenantId: input.tenantId,
+          hostId: input.hostId,
+          deliveryId: delivery.id,
+        },
+      });
+      if (!queued) {
+        await deliverTenantWebhook({
+          tenantId: input.tenantId,
+          hostId: input.hostId,
+          deliveryId: delivery.id,
+          queueRetries: false,
+        });
+      }
     }
+  } catch {
+    // Webhooks are an asynchronous side effect and must not invalidate a checkout.
   }
 }
 
