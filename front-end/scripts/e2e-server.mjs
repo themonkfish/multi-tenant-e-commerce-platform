@@ -83,8 +83,13 @@ const tenantSettings = (name) => ({
   locale: {
     defaultLocale: "en",
     locales: ["en"],
-    currency: "USD",
-    currencies: ["USD"],
+    currency: "INR",
+    currencies: ["INR", "USD"],
+  },
+  payments: {
+    stripe: true,
+    razorpay: false,
+    cashOnDelivery: true,
   },
 });
 
@@ -289,6 +294,18 @@ await mkdir(fixtureRoot, { recursive: true });
 await writeFile(platformStoreFile, `${JSON.stringify(state, null, 2)}\n`);
 const repository = await createSqliteProductRepository(databaseFile);
 try {
+  repository.seedProducts(ids.tenant, [
+    {
+      id: "e2e-checkout-product",
+      title: "E2E Checkout Product",
+      slug: "e2e-checkout-product",
+      status: "active",
+      price: { amount: 2500, currency: "INR" },
+      sku: "E2E-CHECKOUT",
+      createdAt,
+      updatedAt: createdAt,
+    },
+  ]);
   for (const tenantOrder of seededOrders) {
     repository.createOrder(tenantOrder);
   }
@@ -301,6 +318,7 @@ const env = {
   NODE_ENV: "development",
   PLATFORM_STORE: "file",
   PLATFORM_STORE_FILE: platformStoreFile,
+  DEMO_CHECKOUT_ENABLED: "true",
   PLATFORM_SECRET_KEY: platformSecretKey,
   SESSION_SECRET: sessionSecret,
   NEXT_PUBLIC_PLATFORM_DOMAIN: "localhost",

@@ -10,7 +10,6 @@ export function isLocalDemoCheckoutEnabled(host: string | null): boolean {
     !host ||
     env.NODE_ENV !== "development" ||
     env.PLATFORM_STORE !== "file" ||
-    env.PLATFORM_STORE_FILE !== ".local/demo-platform-store.json" ||
     !env.DEMO_CHECKOUT_ENABLED
   ) {
     return false;

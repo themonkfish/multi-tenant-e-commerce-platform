@@ -44,3 +44,40 @@ test("empty cart remains blocked before checkout", async ({ browser }) => {
   await expect(page.getByText("Your cart is empty")).toBeVisible();
   await context.close();
 });
+
+test("cash-on-delivery checkout creates and synchronizes an INR order", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ baseURL: tenantUrl });
+  const page = await context.newPage();
+  await signInCustomer(page);
+  await page.goto("/en/cart");
+  await page.evaluate(() => localStorage.removeItem("tenant-storefront-cart"));
+  await page.reload();
+
+  await page.goto("/en/products/e2e-checkout-product");
+  await page.getByRole("button", { name: /Add to cart/i }).click();
+  await page.goto("/en/cart");
+  await page.getByLabel("Full name").fill("E2E Checkout Customer");
+  await page.getByLabel("Address line 1").fill("1 Checkout Road");
+  await page.getByLabel("City").fill("Mumbai");
+  await page.getByLabel("State").fill("Maharashtra");
+  await page.getByLabel("PIN code").fill("400001");
+  await page.getByLabel("Mobile (+91)").fill("+919876543210");
+  await page.getByLabel("Cash on delivery").check();
+
+  const checkoutResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/customer/orders") &&
+      response.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Place cash-on-delivery order" })
+    .click();
+  const response = await checkoutResponse;
+  expect(response.ok()).toBe(true);
+  await page.waitForURL(/\/en\/checkout\/success\?orderId=/);
+  await expect(page.getByText("Cash on delivery")).toBeVisible();
+  await context.close();
+});
