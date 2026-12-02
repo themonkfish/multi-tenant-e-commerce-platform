@@ -73,4 +73,65 @@ describe("tenant webhook signing", () => {
       }),
     );
   });
+
+  it("stops retrying after the sixth failed HTTP attempt", async () => {
+    const updateTenantWebhookDelivery = vi.fn().mockResolvedValue(undefined);
+    const store = {
+      getTenantWebhookDelivery: vi.fn().mockResolvedValue({
+        id: "delivery-1",
+        tenantId: "550e8400-e29b-41d4-a716-446655440000",
+        hostId: "550e8400-e29b-41d4-a716-446655440010",
+        webhookId: "550e8400-e29b-41d4-a716-446655440020",
+        eventType: "order.created",
+        payload: { id: "payload-1", event: "order.created" },
+        status: "failed",
+        attempts: 5,
+        createdAt: "2026-12-02T10:00:00.000Z",
+        updatedAt: "2026-12-02T10:00:00.000Z",
+      }),
+      getTenantWebhookConfig: vi.fn().mockResolvedValue({
+        id: "550e8400-e29b-41d4-a716-446655440020",
+        tenantId: "550e8400-e29b-41d4-a716-446655440000",
+        hostId: "550e8400-e29b-41d4-a716-446655440010",
+        url: "https://example.test/webhook",
+        secretRef: "secret-ref",
+        events: ["order.created"],
+        active: true,
+        createdAt: "2026-12-02T10:00:00.000Z",
+        updatedAt: "2026-12-02T10:00:00.000Z",
+      }),
+      updateTenantWebhookDelivery,
+    };
+    vi.doMock("./platform", () => ({
+      getPlatformStore: () => store,
+      getSecretVault: () => ({
+        getSecret: vi.fn().mockResolvedValue("test-webhook-secret"),
+      }),
+    }));
+    vi.doMock("./inngest", () => ({
+      enqueueBackgroundEvent: vi.fn(),
+    }));
+    vi.resetModules();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+    );
+    const { deliverTenantWebhook } = await import("./tenant-webhooks");
+
+    const result = await deliverTenantWebhook({
+      tenantId: "550e8400-e29b-41d4-a716-446655440000",
+      hostId: "550e8400-e29b-41d4-a716-446655440010",
+      deliveryId: "delivery-1",
+    });
+
+    expect(result).toMatchObject({ ok: false, statusCode: 503 });
+    expect(updateTenantWebhookDelivery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "failed",
+        attempts: 6,
+        lastStatusCode: 503,
+        nextRetryAt: undefined,
+      }),
+    );
+  });
 });

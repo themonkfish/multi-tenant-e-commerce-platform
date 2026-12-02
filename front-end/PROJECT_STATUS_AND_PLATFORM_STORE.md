@@ -779,6 +779,8 @@ Status snapshot as of 2026-12-02:
       signing secrets, HMAC-SHA256 delivery headers, persisted delivery history,
       and Inngest retry functions. Supabase migration
       `0036_tenant_webhooks.sql` is required for the webhook tables.
+      Failed webhook deliveries stop after six attempts and clear their retry
+      schedule; successful deliveries and active retries remain replayable.
       Offline storefront behavior now persists the cart, caches visited navigation
       documents tenant-safely, exposes a localized connectivity banner, and blocks
       checkout and discount server actions while disconnected.

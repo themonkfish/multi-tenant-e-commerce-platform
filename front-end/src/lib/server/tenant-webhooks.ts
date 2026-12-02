@@ -7,6 +7,8 @@ import type {
 import { getPlatformStore, getSecretVault } from "./platform";
 import { enqueueBackgroundEvent } from "./inngest";
 
+const MAX_WEBHOOK_ATTEMPTS = 6;
+
 export type TenantWebhookPayload = {
   id: string;
   tenantId: string;
@@ -152,19 +154,23 @@ export async function deliverTenantWebhook(input: {
       return { ok: true, statusCode: response.status };
     }
 
-    const retryAt = new Date(
-      now.getTime() + Math.min(60_000 * 2 ** Math.min(attempt - 1, 4), 900_000),
-    );
+    const exhausted = attempt >= MAX_WEBHOOK_ATTEMPTS;
+    const retryAt = exhausted
+      ? undefined
+      : new Date(
+          now.getTime() +
+            Math.min(60_000 * 2 ** Math.min(attempt - 1, 4), 900_000),
+        );
     await store.updateTenantWebhookDelivery({
       ...delivery,
       status: "failed",
       attempts: attempt,
       lastStatusCode: response.status,
       lastError: `HTTP ${response.status}`,
-      nextRetryAt: retryAt.toISOString(),
+      nextRetryAt: retryAt?.toISOString(),
       updatedAt: now.toISOString(),
     });
-    if (input.queueRetries !== false) {
+    if (!exhausted && input.queueRetries !== false) {
       await enqueueBackgroundEvent({
         name: "webhook/delivery.requested",
         data: {
@@ -180,19 +186,23 @@ export async function deliverTenantWebhook(input: {
       error: `HTTP ${response.status}`,
     };
   } catch (error) {
-    const retryAt = new Date(
-      now.getTime() + Math.min(60_000 * 2 ** Math.min(attempt - 1, 4), 900_000),
-    );
+    const exhausted = attempt >= MAX_WEBHOOK_ATTEMPTS;
+    const retryAt = exhausted
+      ? undefined
+      : new Date(
+          now.getTime() +
+            Math.min(60_000 * 2 ** Math.min(attempt - 1, 4), 900_000),
+        );
     await store.updateTenantWebhookDelivery({
       ...delivery,
       status: "failed",
       attempts: attempt,
       lastError:
         error instanceof Error ? error.message.slice(0, 500) : "Request failed",
-      nextRetryAt: retryAt.toISOString(),
+      nextRetryAt: retryAt?.toISOString(),
       updatedAt: now.toISOString(),
     });
-    if (input.queueRetries !== false) {
+    if (!exhausted && input.queueRetries !== false) {
       await enqueueBackgroundEvent({
         name: "webhook/delivery.requested",
         data: {
