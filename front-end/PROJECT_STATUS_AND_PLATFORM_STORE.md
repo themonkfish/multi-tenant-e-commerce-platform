@@ -147,6 +147,9 @@ Status snapshot as of 2026-11-23:
 - P1 scope-hardening regression coverage now rejects mismatched domains,
   suspended hosts and tenants, removed tenant owners and customers, and disabled
   tenant staff in live session revalidation tests.
+- Live session revalidation now also rejects host-staff, tenant-owner,
+  tenant-staff, and customer records whose live IDs or tenant/host bindings
+  do not match the signed session scope.
 - The Tenant Owner dashboard includes a localized provisioning-readiness
   summary for catalog, payment, storage, staff, and custom-domain setup.
 - Tenant database-provider route coverage now includes credential replacement,

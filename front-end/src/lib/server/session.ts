@@ -325,7 +325,13 @@ export async function getHostStaffSession(): Promise<Principal | null> {
     return null;
   }
   const parsed = HostStaffSchema.safeParse(staff);
-  if (!parsed.success) return null;
+  if (
+    !parsed.success ||
+    parsed.data.id !== claims.data.sub ||
+    parsed.data.hostId !== claims.data.scope.id
+  ) {
+    return null;
+  }
   return {
     userId: parsed.data.id,
     role: "host_staff",
@@ -394,6 +400,8 @@ export async function getTenantOwnerSession(): Promise<Principal | null> {
   );
   if (
     !owner ||
+    owner.id !== claims.data.sub ||
+    owner.tenantId !== claims.data.scope.id ||
     owner.hostId !== claims.data.scope.hostId ||
     !host ||
     host.status !== "active" ||
@@ -464,6 +472,8 @@ export async function getTenantStaffSession(): Promise<Principal | null> {
   );
   if (
     !staff?.success ||
+    staff.data.id !== claims.data.sub ||
+    staff.data.tenantId !== claims.data.scope.id ||
     !staff.data.active ||
     staff.data.hostId !== claims.data.scope.hostId ||
     !host ||
@@ -533,7 +543,13 @@ export async function getCustomerSession(): Promise<Principal | null> {
     claims.data.scope.id,
     claims.data.sub,
   );
-  if (!account || account.tenantId !== claims.data.scope.id) return null;
+  if (
+    !account ||
+    account.id !== claims.data.sub ||
+    account.tenantId !== claims.data.scope.id
+  ) {
+    return null;
+  }
   if (!requestScope || requestScope.kind !== "tenant") return null;
   const store = getPlatformStore();
   const [hosts, tenants] = await Promise.all([

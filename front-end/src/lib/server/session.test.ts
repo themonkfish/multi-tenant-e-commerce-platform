@@ -15,6 +15,7 @@ vi.mock("next/headers", () => ({
       if (
         name === "super-admin" ||
         name === "host-owner" ||
+        name === "host-staff" ||
         name === "tenant-owner" ||
         name === "tenant-staff" ||
         name === "store-customer"
@@ -44,6 +45,7 @@ vi.mock("jose", async () => {
 
 import {
   getCustomerSession,
+  getHostStaffSession,
   getHostOwnerSession,
   getSuperAdminSession,
   getTenantOwnerSession,
@@ -102,6 +104,16 @@ const customerRecord = {
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 
+const hostStaffRecord = {
+  id: staffId,
+  hostId,
+  email: "host-staff@example.com",
+  passwordHash: "hashed-password",
+  permissions: ["tenant:read", "tenant:write", "reports:read"],
+  active: true,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
 describe("session boundary hardening", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "test");
@@ -118,6 +130,7 @@ describe("session boundary hardening", () => {
         id: userId,
         hostId,
       })),
+      getHostStaffForHost: vi.fn(async () => hostStaffRecord),
       getTenantOwnerForTenant: vi.fn(async () => ({
         id: userId,
         tenantId,
@@ -193,6 +206,31 @@ describe("session boundary hardening", () => {
     await expect(getHostOwnerSession()).resolves.toBeNull();
   });
 
+  it("rejects a host-staff JWT after the staff account moves to another host", async () => {
+    requestScopeMock.getRequestDomainScope.mockResolvedValue({
+      kind: "host",
+      domain: "host.example.com",
+      host,
+      scope: { kind: "host", id: hostId },
+    });
+    vi.mocked(jwtVerify).mockResolvedValue({
+      payload: {
+        sub: staffId,
+        role: "host_staff",
+        scope: { kind: "host", id: hostId },
+      },
+    } as never);
+    platformStoreMock.getPlatformStore.mockReturnValue({
+      listHosts: vi.fn(async () => [host]),
+      getHostStaffForHost: vi.fn(async () => ({
+        ...hostStaffRecord,
+        hostId: otherHostId,
+      })),
+    });
+
+    await expect(getHostStaffSession()).resolves.toBeNull();
+  });
+
   it("rejects a tenant-owner session on a mismatched tenant or host scope", async () => {
     requestScopeMock.getRequestDomainScope.mockResolvedValue({
       kind: "tenant",
@@ -231,6 +269,34 @@ describe("session boundary hardening", () => {
       listHosts: vi.fn(async () => [host]),
       listTenantsForHost: vi.fn(async () => [tenant]),
       getTenantOwnerForTenant: vi.fn(async () => null),
+    });
+
+    await expect(getTenantOwnerSession()).resolves.toBeNull();
+  });
+
+  it("rejects a tenant-owner JWT when the live owner belongs to another tenant", async () => {
+    requestScopeMock.getRequestDomainScope.mockResolvedValue({
+      kind: "tenant",
+      domain: "store.example.com",
+      host,
+      tenant,
+      scope: { kind: "tenant", id: tenantId, hostId },
+    });
+    vi.mocked(jwtVerify).mockResolvedValue({
+      payload: {
+        sub: userId,
+        role: "tenant_owner",
+        scope: { kind: "tenant", id: tenantId, hostId },
+      },
+    } as never);
+    platformStoreMock.getPlatformStore.mockReturnValue({
+      listHosts: vi.fn(async () => [host]),
+      listTenantsForHost: vi.fn(async () => [tenant]),
+      getTenantOwnerForTenant: vi.fn(async () => ({
+        id: userId,
+        tenantId: otherTenantId,
+        hostId,
+      })),
     });
 
     await expect(getTenantOwnerSession()).resolves.toBeNull();
@@ -302,6 +368,31 @@ describe("session boundary hardening", () => {
     } as never);
     platformStoreMock.getPlatformStore.mockReturnValue({
       getCustomerAccountForTenant: vi.fn(async () => null),
+    });
+
+    await expect(getCustomerSession()).resolves.toBeNull();
+  });
+
+  it("rejects a customer JWT when the live account belongs to another tenant", async () => {
+    requestScopeMock.getRequestDomainScope.mockResolvedValue({
+      kind: "tenant",
+      domain: "store.example.com",
+      host,
+      tenant,
+      scope: { kind: "tenant", id: tenantId, hostId },
+    });
+    vi.mocked(jwtVerify).mockResolvedValue({
+      payload: {
+        sub: customerId,
+        role: "customer",
+        scope: { kind: "tenant", id: tenantId, hostId },
+      },
+    } as never);
+    platformStoreMock.getPlatformStore.mockReturnValue({
+      getCustomerAccountForTenant: vi.fn(async () => ({
+        ...customerRecord,
+        tenantId: otherTenantId,
+      })),
     });
 
     await expect(getCustomerSession()).resolves.toBeNull();
@@ -397,6 +488,33 @@ describe("session boundary hardening", () => {
       getTenantStaffForTenant: vi.fn(async () => ({
         ...staffRecord,
         active: false,
+      })),
+    });
+
+    await expect(getTenantStaffSession()).resolves.toBeNull();
+  });
+
+  it("rejects a tenant-staff JWT when the live staff account belongs to another tenant", async () => {
+    requestScopeMock.getRequestDomainScope.mockResolvedValue({
+      kind: "tenant",
+      domain: "store.example.com",
+      host,
+      tenant,
+      scope: { kind: "tenant", id: tenantId, hostId },
+    });
+    vi.mocked(jwtVerify).mockResolvedValue({
+      payload: {
+        sub: staffId,
+        role: "tenant_staff",
+        scope: { kind: "tenant", id: tenantId, hostId },
+      },
+    } as never);
+    platformStoreMock.getPlatformStore.mockReturnValue({
+      listHosts: vi.fn(async () => [host]),
+      listTenantsForHost: vi.fn(async () => [tenant]),
+      getTenantStaffForTenant: vi.fn(async () => ({
+        ...staffRecord,
+        tenantId: otherTenantId,
       })),
     });
 
