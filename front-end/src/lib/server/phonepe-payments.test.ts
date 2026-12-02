@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CustomerOrder } from "@/core/domain/tenant-identities";
 import { createPhonePeCheckoutOrder } from "./phonepe-payments";
 
@@ -19,7 +19,27 @@ const order = {
 } satisfies CustomerOrder;
 
 describe("PhonePe checkout", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("creates a server-validated INR checkout descriptor", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              instrumentResponse: {
+                redirectInfo: {
+                  url: "https://mercury.phonepe.com/transact/test",
+                },
+              },
+            },
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
     await expect(
       createPhonePeCheckoutOrder({
         order,
@@ -27,16 +47,23 @@ describe("PhonePe checkout", () => {
         saltKey: "test-salt",
         saltIndex: 1,
         mode: "test",
+        redirectUrl: "https://store.example.com/en/checkout/success",
+        callbackUrl: "https://store.example.com/api/webhooks/phonepe",
       }),
     ).resolves.toEqual({
       merchantId: "merchant-test",
       merchantTransactionId: order.id,
       amount: 2500,
       mode: "test",
+      checkoutUrl: "https://mercury.phonepe.com/transact/test",
     });
   });
 
   it("rejects non-PhonePe and non-INR orders", async () => {
+    const redirectUrl =
+      "https://store.example.com/en/checkout/success";
+    const callbackUrl =
+      "https://store.example.com/api/webhooks/phonepe";
     await expect(
       createPhonePeCheckoutOrder({
         order: { ...order, paymentMethod: "razorpay" },
@@ -44,6 +71,8 @@ describe("PhonePe checkout", () => {
         saltKey: "test-salt",
         saltIndex: 1,
         mode: "test",
+        redirectUrl,
+        callbackUrl,
       }),
     ).rejects.toThrow("PhonePe");
     await expect(
@@ -53,6 +82,8 @@ describe("PhonePe checkout", () => {
         saltKey: "test-salt",
         saltIndex: 1,
         mode: "test",
+        redirectUrl,
+        callbackUrl,
       }),
     ).rejects.toThrow("INR");
   });

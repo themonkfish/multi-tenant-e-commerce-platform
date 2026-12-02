@@ -581,9 +581,10 @@ Status snapshot as of 2026-12-02:
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,
-      order/payment, localized UI, and INR checkout validation exist; live
-      provider API, signed webhook, return, reconciliation, and refund flows
-      remain pending.
+      order/payment, localized UI, INR checkout validation, hosted checkout API,
+      payment-status lookup, signed callback verification, and refund foundations
+      are implemented. Signed webhook callback and direct return reconciliation
+      route coverage remain in progress.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed
@@ -1093,7 +1094,7 @@ Before deploying the app:
    `0033_razorpay_payments.sql`, `0034_partial_razorpay_refunds.sql`, and
    `0035_super_admin_recovery.sql`, `0036_tenant_webhooks.sql`,
    `0037_super_admin_accounts.sql`, `0038_host_staff_accounts.sql`, and
-   `0039_host_limit_guards.sql`.
+   `0039_host_limit_guards.sql`, and `0040_phonepe_payments.sql`.
    Review each SQL file and run it in that
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or

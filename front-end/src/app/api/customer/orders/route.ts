@@ -38,6 +38,7 @@ import {
   createRazorpayCheckoutOrder,
   RazorpayPaymentConfigurationError,
 } from "@/lib/server/razorpay-payments";
+import { createPhonePeCheckoutOrder } from "@/lib/server/phonepe-payments";
 import { ZodError, z } from "zod";
 
 const CreateOrderSchema = z
@@ -255,6 +256,15 @@ export async function POST(request: Request) {
   if (
     parsed.data.paymentMethod === "razorpay" &&
     !paymentSettings.payments.razorpay
+  ) {
+    return NextResponse.json(
+      { error: "payment_method_disabled" },
+      { status: 409 },
+    );
+  }
+  if (
+    parsed.data.paymentMethod === "phonepe" &&
+    !paymentSettings.payments.phonepe
   ) {
     return NextResponse.json(
       { error: "payment_method_disabled" },
@@ -930,6 +940,73 @@ export async function POST(request: Request) {
       order: savedOrder,
       checkoutUrl: getDemoCheckoutUrl(origin, order.id),
     });
+  }
+  if (parsed.data.paymentMethod === "phonepe") {
+    try {
+      const phonepeConfig = checkoutSettings.payments.phonepeConfig;
+      if (!phonepeConfig) {
+        await rollbackPreparedPayment();
+        return NextResponse.json(
+          { error: "payment_not_configured" },
+          { status: 503 },
+        );
+      }
+      const secret = await getSecretVault().getSecret(
+        phonepeConfig.credentialsRef,
+      );
+      const credentials = JSON.parse(secret) as {
+        saltKey?: string;
+        saltIndex?: number;
+      };
+      if (!credentials.saltKey || credentials.saltIndex === undefined) {
+        await rollbackPreparedPayment();
+        return NextResponse.json(
+          { error: "payment_not_configured" },
+          { status: 503 },
+        );
+      }
+      const redirectUrl = new URL(`/${locale}/checkout/success`, origin);
+      redirectUrl.searchParams.set("orderId", order.id);
+      const callbackUrl = new URL("/api/webhooks/phonepe", origin);
+      const checkout = await createPhonePeCheckoutOrder({
+        order: prepared.order,
+        merchantId: phonepeConfig.merchantId,
+        saltKey: credentials.saltKey,
+        saltIndex: credentials.saltIndex,
+        mode: phonepeConfig.mode,
+        redirectUrl: redirectUrl.toString(),
+        callbackUrl: callbackUrl.toString(),
+      });
+      const savedOrder = await store.saveCustomerOrderPaymentSession({
+        tenantId: order.tenantId,
+        customerId: order.customerId,
+        orderId: order.id,
+        attempt: prepared.attempt,
+        sessionId: checkout.merchantTransactionId,
+      });
+      if (!savedOrder) {
+        await rollbackPreparedPayment();
+        return NextResponse.json(
+          { error: "payment_session_conflict" },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json(
+        { order: savedOrder, phonepe: checkout },
+        { status: 200 },
+      );
+    } catch (error) {
+      await rollbackPreparedPayment();
+      console.error("PhonePe Checkout order creation failed", {
+        tenantId: order.tenantId,
+        orderId: order.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return NextResponse.json(
+        { error: "payment_provider_unavailable" },
+        { status: 502 },
+      );
+    }
   }
   if (parsed.data.paymentMethod === "razorpay") {
     try {

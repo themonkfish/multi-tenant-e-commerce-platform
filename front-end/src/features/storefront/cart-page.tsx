@@ -407,6 +407,27 @@ export function StorefrontCartPage({
         );
         return;
       }
+      const phonepe =
+        typeof body === "object" &&
+        body !== null &&
+        "phonepe" in body &&
+        typeof body.phonepe === "object" &&
+        body.phonepe !== null
+          ? body.phonepe
+          : null;
+      if (phonepe) {
+        const fields = z
+          .object({
+            checkoutUrl: z.url({ protocol: /^https$/ }),
+          })
+          .safeParse(phonepe);
+        if (!fields.success) {
+          setError(t("errors.invalidCheckoutResponse"));
+          return;
+        }
+        window.location.assign(fields.data.checkoutUrl);
+        return;
+      }
       const razorpay =
         typeof body === "object" &&
         body !== null &&
