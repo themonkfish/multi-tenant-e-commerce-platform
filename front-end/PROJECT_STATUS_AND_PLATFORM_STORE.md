@@ -798,6 +798,8 @@ Status snapshot as of 2026-11-23:
       Customer accounts are isolated per tenant; registration, login,
       password reset, live session revalidation, order access, and account
       deletion reject mismatched tenant or host scope.
+      Vercel domain attach, status, and removal helpers reject malformed or IP
+      domain inputs before provider API calls.
       Tenant-aware catalog/settings cache keys and tag invalidation are
       implemented, including host, tenant, locale, and operation isolation.
       Tenant-scoped customer accounts support password reset with one-time,

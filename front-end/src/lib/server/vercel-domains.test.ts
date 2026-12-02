@@ -23,6 +23,21 @@ describe("Vercel domain automation", () => {
     });
   });
 
+  it("rejects malformed domains before provider API calls", async () => {
+    vi.stubEnv("VERCEL_ACCESS_TOKEN", "vercel-token");
+    vi.stubEnv("VERCEL_PROJECT_ID", "project-1");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(attachVercelDomain("192.168.1.1")).rejects.toThrow(
+      "invalid_vercel_domain",
+    );
+    await expect(removeVercelDomain("store")).rejects.toThrow(
+      "invalid_vercel_domain",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("attaches and reads a verified Vercel domain", async () => {
     vi.stubEnv("VERCEL_ACCESS_TOKEN", "vercel-token");
     vi.stubEnv("VERCEL_PROJECT_ID", "project-1");

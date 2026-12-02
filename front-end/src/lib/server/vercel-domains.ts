@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerEnv } from "@/lib/server/env";
+import { normalizeCustomDomain } from "@/core/domain/host-config";
 
 const VERCEL_API = "https://api.vercel.com";
 
@@ -37,6 +38,14 @@ function vercelConfig() {
   };
 }
 
+function normalizeVercelDomain(domain: string): string {
+  const normalized = normalizeCustomDomain(domain);
+  if (!normalized) {
+    throw new Error("invalid_vercel_domain");
+  }
+  return normalized;
+}
+
 function teamQuery(teamId?: string) {
   return teamId
     ? `?teamId=${encodeURIComponent(teamId)}`
@@ -67,6 +76,7 @@ async function vercelRequest(
 export async function attachVercelDomain(
   domain: string,
 ): Promise<VercelDomainStatus> {
+  domain = normalizeVercelDomain(domain);
   const config = vercelConfig();
   if (!config) {
     return {
@@ -102,6 +112,7 @@ export async function attachVercelDomain(
 export async function getVercelDomainStatus(
   domain: string,
 ): Promise<VercelDomainStatus> {
+  domain = normalizeVercelDomain(domain);
   const config = vercelConfig();
   if (!config) {
     return {
@@ -140,6 +151,7 @@ export async function getVercelDomainStatus(
 export async function removeVercelDomain(
   domain: string,
 ): Promise<{ configured: boolean; removed: boolean }> {
+  domain = normalizeVercelDomain(domain);
   const config = vercelConfig();
   if (!config) {
     return { configured: false, removed: false };
