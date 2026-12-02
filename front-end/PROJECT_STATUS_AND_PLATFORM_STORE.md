@@ -790,6 +790,9 @@ Status snapshot as of 2026-11-23:
 
 - [ ] Choose background jobs, email delivery, custom-domain/SSL strategy,
       and customer identity model.
+      Resend is the selected production email provider. Invitation and
+      password-reset delivery use verified sender configuration, with Inngest
+      retries and direct Resend fallback when queueing is unavailable.
       Inngest retrying email and carrier-event jobs are implemented. Vercel
       Domains API attachment/removal and readiness status are implemented.
       Tenant-aware catalog/settings cache keys and tag invalidation are

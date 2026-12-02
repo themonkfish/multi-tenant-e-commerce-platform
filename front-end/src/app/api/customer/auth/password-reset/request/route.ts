@@ -5,8 +5,8 @@ import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { hashToken } from "@/lib/server/crypto";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getRequestDomainScope } from "@/lib/server/request-scope";
-import { getServerEnv } from "@/lib/server/env";
 import { enqueueBackgroundEvent } from "@/lib/server/inngest";
+import { sendPasswordResetEmail } from "@/lib/server/password-reset-email";
 
 const RequestResetSchema = z.object({
   email: z.email().transform((email) => email.trim().toLowerCase()),
@@ -58,18 +58,25 @@ export async function POST(request: Request) {
       expiresAt,
       createdAt: now.toISOString(),
     });
-    const env = getServerEnv();
-    const platformDomain = env.NEXT_PUBLIC_PLATFORM_DOMAIN;
-    if (platformDomain) {
-      const resetUrl = `https://${platformDomain}/${new URL(request.url).pathname.split("/")[1]}/customer/password-reset?tenant=${scope.tenant.id}&token=${encodeURIComponent(token)}`;
-      await enqueueBackgroundEvent({
-        name: "email/password-reset.requested",
-        data: {
-          to: account.email,
-          resetUrl,
-          expiresAt,
-        },
-      }).catch(() => undefined);
+    const requestUrl = new URL(request.url);
+    const locale = requestUrl.pathname.split("/")[1] || "en";
+    const resetUrl = new URL(
+      `/${locale}/customer/password-reset`,
+      requestUrl.origin,
+    );
+    resetUrl.searchParams.set("tenant", scope.tenant.id);
+    resetUrl.searchParams.set("token", token);
+    const emailData = {
+      to: account.email,
+      resetUrl: resetUrl.toString(),
+      expiresAt,
+    };
+    const queued = await enqueueBackgroundEvent({
+      name: "email/password-reset.requested",
+      data: emailData,
+    }).catch(() => false);
+    if (!queued) {
+      await sendPasswordResetEmail(emailData);
     }
   }
   return NextResponse.json({ ok: true });
