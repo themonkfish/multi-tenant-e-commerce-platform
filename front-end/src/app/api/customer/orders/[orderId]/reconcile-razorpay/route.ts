@@ -6,7 +6,10 @@ import { isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getCustomerSession } from "@/lib/server/session";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
-import { verifyRazorpayPaymentSignature } from "@/lib/server/razorpay-payments";
+import {
+  retrieveRazorpayPayment,
+  verifyRazorpayPaymentSignature,
+} from "@/lib/server/razorpay-payments";
 
 const ReconcileSchema = z
   .object({
@@ -66,12 +69,17 @@ export async function POST(
     session.scope.hostId,
     "Store",
   );
+  let keyId: string | undefined;
   let keySecret: string | undefined;
   const config = settings.payments.razorpayConfig;
   if (config) {
     try {
       const secret = await getSecretVault().getSecret(config.credentialsRef);
-      const parsedSecret = JSON.parse(secret) as { keySecret?: string };
+      const parsedSecret = JSON.parse(secret) as {
+        keyId?: string;
+        keySecret?: string;
+      };
+      keyId = parsedSecret.keyId;
       keySecret = parsedSecret.keySecret;
     } catch {
       keySecret = undefined;
@@ -80,6 +88,8 @@ export async function POST(
   if (!keySecret) {
     const envKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
     keySecret = envKeySecret || undefined;
+    keyId =
+      keyId || process.env.RAZORPAY_KEY_ID?.trim() || undefined;
   }
   if (!keySecret) {
     return NextResponse.json(
@@ -97,6 +107,34 @@ export async function POST(
   ) {
     return NextResponse.json(
       { error: "invalid_payment_signature" },
+      { status: 400 },
+    );
+  }
+  if (!keyId) {
+    return NextResponse.json(
+      { error: "payment_not_configured" },
+      { status: 503 },
+    );
+  }
+  let payment;
+  try {
+    payment = await retrieveRazorpayPayment({
+      paymentId: parsed.data.razorpayPaymentId,
+      credentials: { keyId, keySecret },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "payment_provider_unavailable" },
+      { status: 502 },
+    );
+  }
+  if (
+    payment.orderId !== parsed.data.razorpayOrderId ||
+    payment.amount !== order.total ||
+    payment.currency !== order.currency
+  ) {
+    return NextResponse.json(
+      { error: "payment_details_mismatch" },
       { status: 400 },
     );
   }

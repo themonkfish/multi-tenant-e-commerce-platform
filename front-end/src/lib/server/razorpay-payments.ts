@@ -141,6 +141,51 @@ export function verifyRazorpayPaymentSignature(input: {
   );
 }
 
+export async function retrieveRazorpayPayment(input: {
+  paymentId: string;
+  credentials: { keyId: string; keySecret: string };
+}): Promise<{ id: string; orderId: string; amount: number; currency: string }> {
+  const response = await fetch(
+    `${RAZORPAY_API}/v1/payments/${encodeURIComponent(input.paymentId)}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(
+            `${input.credentials.keyId}:${input.credentials.keySecret}`,
+          ).toString("base64"),
+      },
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  const body = (await response.json().catch(() => null)) as {
+    id?: string;
+    order_id?: string;
+    amount?: number;
+    currency?: string;
+  } | null;
+  if (
+    !response.ok ||
+    body?.id !== input.paymentId ||
+    typeof body.order_id !== "string" ||
+    !Number.isSafeInteger(body.amount) ||
+    body.amount! < 100 ||
+    body.currency !== "INR"
+  ) {
+    throw new Error("Razorpay payment verification failed");
+  }
+  const verifiedAmount = body.amount as number;
+  const verifiedOrderId = body.order_id as string;
+  const verifiedCurrency = body.currency as "INR";
+  return {
+    id: body.id,
+    orderId: verifiedOrderId,
+    amount: verifiedAmount,
+    currency: verifiedCurrency,
+  };
+}
+
 export function verifyRazorpayWebhookSignature(
   payload: string,
   signature: string | null,

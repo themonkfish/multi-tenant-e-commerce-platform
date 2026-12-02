@@ -8,6 +8,7 @@ const {
   canAccessPermission,
   syncCustomerOrderToTenant,
   verifyRazorpayPaymentSignature,
+  retrieveRazorpayPayment,
 } = vi.hoisted(() => ({
   getCustomerSession: vi.fn(),
   getPlatformStore: vi.fn(),
@@ -16,6 +17,7 @@ const {
   canAccessPermission: vi.fn(),
   syncCustomerOrderToTenant: vi.fn(),
   verifyRazorpayPaymentSignature: vi.fn(),
+  retrieveRazorpayPayment: vi.fn(),
 }));
 
 vi.mock("@/lib/server/session", () => ({ getCustomerSession }));
@@ -27,6 +29,7 @@ vi.mock("@/lib/server/customer-order-sync", () => ({
 }));
 vi.mock("@/lib/server/razorpay-payments", () => ({
   verifyRazorpayPaymentSignature,
+  retrieveRazorpayPayment,
 }));
 
 import { POST } from "./route";
@@ -102,11 +105,18 @@ describe("POST /api/customer/orders/[orderId]/reconcile-razorpay", () => {
     getSecretVault.mockReturnValue({
       getSecret: vi.fn().mockResolvedValue(
         JSON.stringify({
+          keyId: "rzp_test_test",
           keySecret: "test-secret",
         }),
       ),
     });
     verifyRazorpayPaymentSignature.mockReturnValue(true);
+    retrieveRazorpayPayment.mockResolvedValue({
+      id: "pay_R123",
+      orderId: "order_R123",
+      amount: 10000,
+      currency: "INR",
+    });
     syncCustomerOrderToTenant.mockResolvedValue(synced);
 
     const response = await POST(request(), {
@@ -152,6 +162,64 @@ describe("POST /api/customer/orders/[orderId]/reconcile-razorpay", () => {
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it("rejects a provider payment whose amount or order does not match", async () => {
+    isSameOrigin.mockReturnValue(true);
+    canAccessPermission.mockReturnValue(true);
+    getCustomerSession.mockResolvedValue({
+      userId: customerId,
+      role: "customer",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["customer:orders:read"],
+    });
+    getPlatformStore.mockReturnValue({
+      getCustomerOrder: vi.fn().mockResolvedValue({
+        id: orderId,
+        tenantId,
+        customerId,
+        paymentMethod: "razorpay",
+        paymentStatus: "pending",
+        paymentAttempt: 1,
+        paymentSessionId: "order_R123",
+        total: 10000,
+        currency: "INR",
+        items: [],
+        backendSyncStatus: "pending",
+      }),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: {
+          razorpayConfig: {
+            keyId: "rzp_test_test",
+            credentialsRef: "secret-ref",
+          },
+        },
+      }),
+    });
+    getSecretVault.mockReturnValue({
+      getSecret: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          keyId: "rzp_test_test",
+          keySecret: "test-secret",
+        }),
+      ),
+    });
+    verifyRazorpayPaymentSignature.mockReturnValue(true);
+    retrieveRazorpayPayment.mockResolvedValue({
+      id: "pay_R123",
+      orderId: "order_R123",
+      amount: 9999,
+      currency: "INR",
+    });
+
+    const response = await POST(request(), {
+      params: Promise.resolve({ orderId }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "payment_details_mismatch",
+    });
   });
 
   it("rejects a stale Razorpay order session", async () => {

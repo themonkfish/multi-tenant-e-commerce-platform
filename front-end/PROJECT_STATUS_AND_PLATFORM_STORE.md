@@ -755,6 +755,9 @@ Status snapshot as of 2026-12-02:
       test/live metadata mismatches explicitly.
       Razorpay paid-event replay now avoids duplicate inventory/discount commits
       and audit writes while retaining Tenant order delivery retries.
+      Razorpay direct returns now retrieve and validate the provider payment,
+      ensuring the payment ID belongs to the saved order and the amount/currency
+      match the server-side order snapshot.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host updates now reject lower tenant or custom-domain limits when they
