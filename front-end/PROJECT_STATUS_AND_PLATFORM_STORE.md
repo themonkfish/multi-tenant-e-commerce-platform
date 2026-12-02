@@ -714,6 +714,9 @@ Status snapshot as of 2026-11-23:
       order totals are calculated from active Tenant catalog prices.
 - [ ] Full tenant commerce runtime: add live payment processing, shipping/tax
       handling, and production checkout orchestration.
+      Expired Stripe Checkout retries now mark the scoped order failed and
+      release discount commitments and tracked inventory reservations before
+      allowing a fresh payment attempt.
       Stripe Checkout success now reconciles the session directly, commits
       inventory and discounts, retries Tenant order delivery, and rolls back
       reservations/discounts when provider session creation fails.

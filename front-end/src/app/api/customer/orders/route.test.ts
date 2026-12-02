@@ -218,7 +218,9 @@ describe("POST /api/customer/orders Stripe checkout", () => {
       url: checkoutUrl,
     });
 
-    const response = await POST(checkoutRequest());
+    const response = await POST(
+      checkoutRequest(),
+    );
     const body = await response.json();
 
     expect(response.status).toBe(200);
@@ -462,6 +464,88 @@ describe("POST /api/customer/orders Stripe checkout", () => {
       checkoutUrl,
     });
     expect(createStripeCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("rolls back inventory and discounts when an expired Stripe retry is marked failed", async () => {
+    const order = makeOrder({
+      paymentAttempt: 1,
+      paymentSessionId: "cs_test_expired",
+      discountCode: "SAVE10",
+      discountAmount: 250,
+      items: [
+        {
+          productId: product.id,
+          title: product.title,
+          slug: product.slug,
+          quantity: 1,
+          unitPrice: 1250,
+          currency: "USD",
+          inventoryTracked: true,
+        },
+      ],
+    });
+    const failedOrder = { ...order, paymentStatus: "failed" };
+    const store = {
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      getCustomerOrder: vi
+        .fn()
+        .mockResolvedValueOnce(order)
+        .mockResolvedValueOnce(failedOrder),
+      updateCustomerOrderPayment: vi.fn().mockResolvedValue(failedOrder),
+      reserveDiscountRedemption: vi.fn().mockResolvedValue(true),
+      releaseDiscountRedemption: vi.fn().mockResolvedValue(true),
+      prepareCustomerOrderPayment: vi.fn().mockResolvedValue({
+        order: { ...failedOrder, paymentStatus: "pending", paymentAttempt: 2 },
+        attempt: 2,
+      }),
+      saveCustomerOrderPaymentSession: vi.fn().mockResolvedValue({
+        ...failedOrder,
+        paymentStatus: "pending",
+        paymentAttempt: 2,
+        paymentSessionId: "cs_test_retry",
+      }),
+    };
+    getCustomerSession.mockResolvedValue({
+      userId: customerId,
+      role: "customer",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["customer:orders:read"],
+    });
+    getPlatformStore.mockReturnValue(withShippingSettings(store));
+    retrieveStripeCheckoutSession.mockResolvedValue({
+      id: "cs_test_expired",
+      status: "expired",
+      url: null,
+    });
+    const releaseInventory = vi.fn().mockResolvedValue(undefined);
+    createTenantCatalogAdapter.mockResolvedValue({
+      releaseInventory,
+      reserveInventory: vi.fn().mockResolvedValue(true),
+    });
+    createStripeCheckoutSession.mockResolvedValue({
+      id: "cs_test_retry",
+      url: checkoutUrl,
+    });
+
+    const response = await POST(
+      checkoutRequest(
+        [{ productId: product.id, quantity: 1 }],
+        "SAVE10",
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    expect(store.updateCustomerOrderPayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "failed",
+        sessionId: "cs_test_expired",
+      }),
+    );
+    expect(store.releaseDiscountRedemption).toHaveBeenCalledWith(
+      tenantId,
+      orderId,
+    );
+    expect(releaseInventory).toHaveBeenCalledWith(`${orderId}-1`);
   });
 
   it("validates and snapshots selected options while pricing from the catalog", async () => {

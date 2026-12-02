@@ -390,6 +390,20 @@ export async function POST(request: Request) {
             sessionId: order.paymentSessionId,
             status: "failed",
           });
+          if (checkout.status === "expired") {
+            if (order.discountCode) {
+              await store.releaseDiscountRedemption(order.tenantId, order.id);
+            }
+            if (order.items.some((item) => item.inventoryTracked)) {
+              const catalog = await createTenantCatalogAdapter(
+                session.scope.id,
+                tenantHostId,
+              );
+              await catalog.releaseInventory(
+                `${order.id}-${order.paymentAttempt}`,
+              );
+            }
+          }
           order = await store.getCustomerOrder(
             session.scope.id,
             session.userId,
