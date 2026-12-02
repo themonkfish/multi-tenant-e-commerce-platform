@@ -731,6 +731,9 @@ Status snapshot as of 2026-11-23:
       signing secrets, HMAC-SHA256 delivery headers, persisted delivery history,
       and Inngest retry functions. Supabase migration
       `0036_tenant_webhooks.sql` is required for the webhook tables.
+      Offline storefront behavior now persists the cart, caches visited navigation
+      documents tenant-safely, exposes a localized connectivity banner, and blocks
+      checkout and discount server actions while disconnected.
 - [x] Tenant order reporting: the Tenant Owner portal shows tenant-scoped order
       volume, gross sales excluding cancelled orders, paid and COD due counts,
       refund/cancellation counts, and shipped/delivered fulfillment counts.

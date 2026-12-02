@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CustomerDeliveryAddressSchema,
   CustomerOrderSchema,
@@ -58,6 +58,7 @@ export function StorefrontCartPage({
   const idempotencyKey = useRef(crypto.randomUUID());
   const [checkingOut, setCheckingOut] = useState(false);
   const [applyingDiscount, setApplyingDiscount] = useState(false);
+  const [online, setOnline] = useState(true);
   const [discountCode, setDiscountCode] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState<{
     code: string;
@@ -82,6 +83,17 @@ export function StorefrontCartPage({
     });
   const supportsCashOnDelivery =
     items.length > 0 && items.every((item) => item.currency === "INR");
+
+  useEffect(() => {
+    const updateConnectivity = () => setOnline(navigator.onLine);
+    updateConnectivity();
+    window.addEventListener("online", updateConnectivity);
+    window.addEventListener("offline", updateConnectivity);
+    return () => {
+      window.removeEventListener("online", updateConnectivity);
+      window.removeEventListener("offline", updateConnectivity);
+    };
+  }, []);
 
   const subtotal = useMemo(
     () => items.reduce((total, item) => total + item.quantity * item.price, 0),
@@ -115,6 +127,10 @@ export function StorefrontCartPage({
     (shipping.flatRate > 0 || shipping.freeShippingThreshold !== undefined);
 
   async function applyDiscount() {
+    if (!navigator.onLine) {
+      setDiscountError(t("errors.offline"));
+      return;
+    }
     setApplyingDiscount(true);
     setDiscountError("");
     setAppliedDiscount(null);
@@ -191,9 +207,8 @@ export function StorefrontCartPage({
   ) {
     await new Promise<void>((resolve, reject) => {
       if (
-        typeof (
-          window as unknown as { Razorpay?: RazorpayConstructor }
-        ).Razorpay === "function"
+        typeof (window as unknown as { Razorpay?: RazorpayConstructor })
+          .Razorpay === "function"
       ) {
         resolve();
         return;
@@ -222,9 +237,8 @@ export function StorefrontCartPage({
       );
       document.head.appendChild(script);
     });
-    const Razorpay = (
-      window as unknown as { Razorpay: RazorpayConstructor }
-    ).Razorpay;
+    const Razorpay = (window as unknown as { Razorpay: RazorpayConstructor })
+      .Razorpay;
     const instance = new Razorpay({
       key: checkout.keyId,
       amount: checkout.amount,
@@ -247,6 +261,10 @@ export function StorefrontCartPage({
   }
 
   async function onCheckout() {
+    if (!navigator.onLine) {
+      setError(t("errors.offline"));
+      return;
+    }
     if (!signedIn) {
       router.push(
         `/${locale}/customer/login?returnTo=${encodeURIComponent(`/${locale}/cart`)}`,
@@ -438,6 +456,14 @@ export function StorefrontCartPage({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
+      {!online && (
+        <p
+          className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950 lg:col-span-2"
+          role="status"
+        >
+          {t("offline")}
+        </p>
+      )}
       <section className="space-y-4">
         {items.map((item) => (
           <article

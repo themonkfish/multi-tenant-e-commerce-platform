@@ -1,4 +1,7 @@
 {
+  "Pwa": {
+    "offline": "You are offline. Reconnect before using server actions."
+  },
   "CustomerOrderProgress": {
     "label": "Order progress",
     "confirmed": "Confirmed",
@@ -102,6 +105,7 @@
     "myAccount": "My account",
     "continueShopping": "Continue shopping",
     "storeHome": "Store home",
+    "offline": "You are offline. Cart changes are saved, but checkout and server actions require a connection.",
     "emptyTitle": "Your cart is empty",
     "emptyDescription": "Add active products to your cart to place an order.",
     "quantity": "Qty",
@@ -170,6 +174,7 @@
       "paymentLinkMissing": "The server did not return a secure payment link.",
       "invalidPaymentLink": "The server returned an invalid checkout link.",
       "checkoutUnavailable": "Checkout could not reach the server. Please try again.",
+      "offline": "You are offline. Reconnect before checking out or validating a discount.",
       "shippingCurrencyMismatch": "This store's shipping rates use {currency}, but your cart uses a different currency. Contact the store before checking out."
     }
   },

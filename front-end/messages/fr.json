@@ -1,4 +1,7 @@
 {
+  "Pwa": {
+    "offline": "Vous êtes hors ligne. Reconnectez-vous avant d’utiliser les actions serveur."
+  },
   "CustomerOrderProgress": {
     "label": "Suivi de la commande",
     "confirmed": "Confirmée",
@@ -102,6 +105,7 @@
     "myAccount": "Mon compte",
     "continueShopping": "Continuer vos achats",
     "storeHome": "Accueil de la boutique",
+    "offline": "Vous êtes hors ligne. Le panier est enregistré, mais le paiement et les actions serveur nécessitent une connexion.",
     "emptyTitle": "Votre panier est vide",
     "emptyDescription": "Ajoutez des produits disponibles à votre panier pour passer commande.",
     "quantity": "Qté",
@@ -171,6 +175,7 @@
       "paymentLinkMissing": "Le serveur n’a pas fourni de lien de paiement sécurisé.",
       "invalidPaymentLink": "Le serveur a renvoyé un lien de paiement invalide.",
       "checkoutUnavailable": "Impossible de joindre le serveur de paiement. Veuillez réessayer.",
+      "offline": "Vous êtes hors ligne. Reconnectez-vous avant de payer ou de valider un code.",
       "shippingCurrencyMismatch": "Les frais de livraison de la boutique sont en {currency}, mais votre panier utilise une autre devise. Contactez la boutique avant de passer commande."
     }
   },

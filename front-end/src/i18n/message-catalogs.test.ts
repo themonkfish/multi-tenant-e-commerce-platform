@@ -10,6 +10,7 @@ const localizedMessages = {
 };
 
 const namespaces = [
+  "Pwa",
   "CustomerAuth",
   "CustomerAccount",
   "CustomerCart",
