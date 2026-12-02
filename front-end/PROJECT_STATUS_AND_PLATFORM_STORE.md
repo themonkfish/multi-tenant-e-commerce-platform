@@ -812,6 +812,8 @@ Status snapshot as of 2026-12-02:
 
 - [ ] Choose background jobs, email delivery, custom-domain/SSL strategy,
       and customer identity model.
+      Shipped observability examples now validate without unresolved
+      example.com targets or notification receivers.
       Resend is the selected production email provider. Invitation and
       password-reset delivery use verified sender configuration, with Inngest
       retries and direct Resend fallback when queueing is unavailable.

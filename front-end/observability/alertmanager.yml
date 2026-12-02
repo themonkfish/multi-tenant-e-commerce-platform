@@ -18,15 +18,7 @@ route:
 
 receivers:
   - name: ecommerce-default
-    # Replace both placeholders before production use.
-    webhook_configs:
-      - url: "https://alerts.example.com/ecommerce"
-        send_resolved: true
+    # Configure a notification integration before production use.
   - name: ecommerce-critical
-    webhook_configs:
-      - url: "https://alerts.example.com/ecommerce/critical"
-        send_resolved: true
+    # Configure a critical notification integration before production use.
   - name: ecommerce-warning
-    webhook_configs:
-      - url: "https://alerts.example.com/ecommerce/warning"
-        send_resolved: true

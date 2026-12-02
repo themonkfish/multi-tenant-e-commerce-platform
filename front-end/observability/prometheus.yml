@@ -13,5 +13,4 @@ scrape_configs:
       type: Bearer
       credentials_file: /etc/prometheus/ecommerce-metrics-token
     static_configs:
-      - targets:
-          - ecommerce.example.com
+      - targets: []
