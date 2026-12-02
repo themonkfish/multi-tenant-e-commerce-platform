@@ -4,18 +4,20 @@ const {
   getTenantPortalSession,
   getPlatformStore,
   getServerEnv,
+  getSecretVault,
   cancelShiprocketShipment,
   createTenantOrderAdapter,
 } = vi.hoisted(() => ({
   getTenantPortalSession: vi.fn(),
   getPlatformStore: vi.fn(),
   getServerEnv: vi.fn(),
+  getSecretVault: vi.fn(),
   cancelShiprocketShipment: vi.fn(),
   createTenantOrderAdapter: vi.fn(),
 }));
 
 vi.mock("@/lib/server/session", () => ({ getTenantPortalSession }));
-vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
+vi.mock("@/lib/server/platform", () => ({ getPlatformStore, getSecretVault }));
 vi.mock("@/lib/server/env", () => ({ getServerEnv }));
 vi.mock("@/lib/server/shiprocket-shipments", () => ({
   cancelShiprocketShipment,
@@ -47,6 +49,69 @@ function cancellationRequest() {
 
 describe("POST /api/tenant/shipments/shiprocket/cancel", () => {
   afterEach(() => vi.clearAllMocks());
+
+  it("uses tenant-scoped Shiprocket credentials for cancellation", async () => {
+    getTenantPortalSession.mockResolvedValue({
+      userId: "550e8400-e29b-41d4-a716-446655440020",
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["orders:write"],
+    });
+    getServerEnv.mockReturnValue({});
+    getSecretVault.mockReturnValue({
+      getSecret: vi.fn().mockResolvedValue("tenant-secret"),
+    });
+    const shipment = {
+      carrier: "Delhivery",
+      trackingNumber: "AWB123",
+      trackingUrl: "https://shiprocket.co/tracking/AWB123",
+    };
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId: "550e8400-e29b-41d4-a716-446655440030",
+      status: "Shipped",
+      fulfillment: shipment,
+    };
+    getPlatformStore.mockReturnValue({
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        shipping: {
+          logistics: {
+            type: "shiprocket",
+            apiEmail: "tenant@example.com",
+            pickupLocation: "Tenant Pickup",
+            credentialsRef: "secret-ref",
+          },
+        },
+      }),
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      listTenantOrders: vi.fn().mockResolvedValue([order]),
+      updateCustomerOrderStatus: vi.fn().mockResolvedValue({
+        ...order,
+        fulfillment: { ...shipment, cancelled: true },
+      }),
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+    cancelShiprocketShipment.mockResolvedValue(undefined);
+    createTenantOrderAdapter.mockResolvedValue({
+      updateOrderStatus: vi.fn().mockResolvedValue({
+        ...order,
+        status: "Shipped",
+      }),
+    });
+
+    const response = await POST(cancellationRequest());
+
+    expect(response.status).toBe(200);
+    expect(cancelShiprocketShipment).toHaveBeenCalledWith({
+      credentials: {
+        email: "tenant@example.com",
+        password: "tenant-secret",
+        pickupLocation: "Tenant Pickup",
+      },
+      awb: "AWB123",
+    });
+  });
 
   it("marks an existing Shiprocket fulfillment cancelled and syncs it", async () => {
     getTenantPortalSession.mockResolvedValue({

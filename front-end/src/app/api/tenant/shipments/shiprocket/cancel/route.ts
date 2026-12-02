@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
 import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
-import { getPlatformStore } from "@/lib/server/platform";
+import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getTenantPortalSession } from "@/lib/server/session";
 import { getServerEnv } from "@/lib/server/env";
 import { cancelShiprocketShipment } from "@/lib/server/shiprocket-shipments";
@@ -35,18 +35,55 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  const env = getServerEnv();
-  if (
-    !env.SHIPROCKET_API_EMAIL ||
-    !env.SHIPROCKET_API_PASSWORD ||
-    !env.SHIPROCKET_PICKUP_LOCATION
-  ) {
+  const store = getPlatformStore();
+  const settings =
+    typeof store.getTenantStoreSettings === "function"
+      ? await store.getTenantStoreSettings(
+          session.scope.id,
+          session.scope.hostId,
+          "",
+        )
+      : null;
+  let credentials:
+    | { email: string; password: string; pickupLocation: string }
+    | undefined;
+  const configured = settings?.shipping.logistics;
+  if (configured?.type === "shiprocket") {
+    try {
+      const password = (await getSecretVault().getSecret(
+        configured.credentialsRef,
+      )).trim();
+      if (password) {
+        credentials = {
+          email: configured.apiEmail,
+          password,
+          pickupLocation: configured.pickupLocation,
+        };
+      }
+    } catch {
+      credentials = undefined;
+    }
+  }
+  if (!credentials) {
+    const env = getServerEnv();
+    if (
+      env.SHIPROCKET_API_EMAIL &&
+      env.SHIPROCKET_API_PASSWORD &&
+      env.SHIPROCKET_PICKUP_LOCATION
+    ) {
+      credentials = {
+        email: env.SHIPROCKET_API_EMAIL,
+        password: env.SHIPROCKET_API_PASSWORD,
+        pickupLocation: env.SHIPROCKET_PICKUP_LOCATION,
+      };
+    }
+  }
+  if (!credentials) {
     return NextResponse.json(
       { error: "shiprocket_credentials_required" },
       { status: 409 },
     );
   }
-  const store = getPlatformStore();
   const allowed = await store.consumeRateLimit({
     key: createRateLimitKey(
       request,
@@ -83,11 +120,7 @@ export async function POST(request: Request) {
 
   try {
     await cancelShiprocketShipment({
-      credentials: {
-        email: env.SHIPROCKET_API_EMAIL,
-        password: env.SHIPROCKET_API_PASSWORD,
-        pickupLocation: env.SHIPROCKET_PICKUP_LOCATION,
-      },
+      credentials,
       awb: fulfillment.trackingNumber,
     });
   } catch (error) {
