@@ -751,6 +751,8 @@ Status snapshot as of 2026-11-23:
       share the normalized domain lifecycle.
 - [ ] Later growth work: expanded staff roles, webhooks, offline commerce
       behavior, and theming tools.
+      Tenant Staff updates now accept the complete supported permission set,
+      while preserving read-access dependencies and live-session revalidation.
       Tenant CMS pages are stored in tenant branding settings and exposed through
       localized published storefront routes. Tenant order reporting now includes
       average order value, units sold, and top-product revenue summaries.

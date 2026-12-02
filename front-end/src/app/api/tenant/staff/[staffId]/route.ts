@@ -17,7 +17,7 @@ const UpdateStaffSchema = z.union([
   z.object({ password: z.string().min(14).max(128) }).strict(),
   z
     .object({
-      permissions: z.array(TenantStaffPermissionSchema).min(1).max(4),
+      permissions: z.array(TenantStaffPermissionSchema).min(1).max(6),
     })
     .strict(),
 ]);

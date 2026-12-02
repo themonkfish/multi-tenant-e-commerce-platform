@@ -122,6 +122,42 @@ describe("tenant staff account management", () => {
     });
   });
 
+  it("allows updating a staff account with every supported permission", async () => {
+    const permissions = [
+      "catalog:read",
+      "catalog:write",
+      "orders:read",
+      "orders:write",
+      "reports:read",
+      "refunds:write",
+    ] as const;
+    const store = setupStore({
+      updateTenantStaff: vi.fn().mockResolvedValue({
+        ...staff,
+        permissions,
+      }),
+    });
+
+    const response = await PATCH(
+      request("PATCH", { permissions: [...permissions] }),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    expect(store.updateTenantStaff).toHaveBeenCalledWith({
+      staffId,
+      tenantId,
+      permissions: [
+        "catalog:read",
+        "catalog:write",
+        "orders:read",
+        "orders:write",
+        "reports:read",
+        "refunds:write",
+      ],
+    });
+  });
+
   it("does not permit removing every permission", async () => {
     const store = setupStore();
     const response = await PATCH(
