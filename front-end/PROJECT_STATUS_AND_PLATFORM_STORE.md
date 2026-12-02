@@ -583,8 +583,8 @@ Status snapshot as of 2026-12-02:
       PhonePe is selected as the first India regional gateway. Initial settings,
       order/payment, localized UI, INR checkout validation, hosted checkout API,
       payment-status lookup, signed callback verification, and refund foundations
-      are implemented. Signed webhook callback and direct return reconciliation
-      route coverage remain in progress.
+      are implemented. Signed callback payload validation and direct return
+      reconciliation route coverage are implemented.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed
