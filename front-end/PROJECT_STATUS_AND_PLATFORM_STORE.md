@@ -657,6 +657,8 @@ Status snapshot as of 2026-11-23:
       tenant-scoped folder configuration, server-proxy upload, deletion, and
       health-check support are implemented. Callback and provider credential
       tests cover signed-state authorization and tenant isolation.
+      Google Drive, Dropbox, and OneDrive OAuth callbacks now require live
+      tenant-owner write permission before exchanging authorization codes.
       Dropbox OAuth authorization, encrypted refresh/access-token storage,
       tenant-scoped folder configuration, server-proxy upload, deletion,
       health-check support, and signed-state callback tests are implemented.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getServerEnv } from "@/lib/server/env";
 import { getTenantOwnerSession } from "@/lib/server/session";
+import { canAccessPermission } from "@/core/tenancy/scope";
 
 function verifyState(state: string, secret: string) {
   const parts = state.split(".");
@@ -41,6 +42,9 @@ export async function GET(request: Request) {
   const session = await getTenantOwnerSession();
   if (!session || session.scope.kind !== "tenant") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!canAccessPermission(session, "tenant:write")) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
