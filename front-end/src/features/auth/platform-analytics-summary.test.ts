@@ -53,6 +53,31 @@ describe("summarizePlatformOrders", () => {
     });
   });
 
+  it("excludes cancelled and refunded orders from gross totals", () => {
+    const summary = summarizePlatformOrders([
+      order({ id: "ORD-1", total: 1250, currency: "INR" }),
+      order({
+        id: "ORD-2",
+        total: 750,
+        currency: "INR",
+        status: "Cancelled",
+        paymentStatus: "cod_due",
+      }),
+      order({
+        id: "ORD-3",
+        total: 500,
+        currency: "INR",
+        paymentStatus: "refunded",
+      }),
+    ]);
+
+    expect(summary).toMatchObject({
+      orderCount: 3,
+      paidOrderCount: 1,
+      totalsByCurrency: [["INR", 1250]],
+    });
+  });
+
   it("returns zero totals for no orders", () => {
     expect(summarizePlatformOrders([])).toEqual({
       orderCount: 0,

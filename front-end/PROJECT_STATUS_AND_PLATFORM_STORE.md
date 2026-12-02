@@ -760,6 +760,8 @@ Status snapshot as of 2026-12-02:
       match the server-side order snapshot.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
+      Platform gross-order analytics exclude cancelled and refunded orders
+      while preserving separate order, paid, and COD-due counts.
       Host updates now reject lower tenant or custom-domain limits when they
       would fall below current usage, consistently in route, file-store, and
       Supabase migration guards.

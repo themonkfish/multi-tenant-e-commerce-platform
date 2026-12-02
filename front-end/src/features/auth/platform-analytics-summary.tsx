@@ -7,6 +7,9 @@ export function summarizePlatformOrders(orders: CustomerOrder[]) {
   let codDueCount = 0;
 
   for (const order of orders) {
+    if (order.status === "Cancelled" || order.paymentStatus === "refunded") {
+      continue;
+    }
     totalsByCurrency.set(
       order.currency,
       (totalsByCurrency.get(order.currency) ?? 0) + order.total,
