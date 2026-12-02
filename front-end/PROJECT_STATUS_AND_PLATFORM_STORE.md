@@ -471,6 +471,9 @@ Status snapshot as of 2026-11-23:
    - Shiprocket tracking webhooks are normalized into the shared carrier-event
      workflow. Direct carrier APIs for shipment booking, labels, and broader
      multi-carrier automation remain future work.
+     Shiprocket shipment creation now preserves a generated AWB even when
+     optional label generation fails, while BlueDart shipment booking remains
+     supported alongside it.
 
 6. **P3 — Platform operations and scale**
    - CI, migration validation, dependency audit, SBOM generation, health

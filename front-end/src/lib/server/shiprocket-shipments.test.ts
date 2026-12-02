@@ -299,7 +299,7 @@ describe("Shiprocket shipment creation", () => {
     });
   });
 
-  it("rejects a label-generation failure", async () => {
+  it("preserves the AWB when label generation fails", async () => {
     vi.stubGlobal(
       "fetch",
       vi
@@ -341,6 +341,10 @@ describe("Shiprocket shipment creation", () => {
           heightCm: 10,
         },
       }),
-    ).rejects.toThrow("shiprocket_label_failed");
+    ).resolves.toEqual({
+      carrier: "Delhivery",
+      trackingNumber: "AWB123",
+      trackingUrl: "https://shiprocket.co/tracking/AWB123",
+    });
   });
 });

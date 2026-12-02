@@ -206,7 +206,11 @@ export async function createShiprocketShipment(input: {
     },
   );
   if (!labelResponse.ok) {
-    throw new Error("shiprocket_label_failed");
+    return {
+      carrier: carrier || "Shiprocket",
+      trackingNumber: awb,
+      trackingUrl: `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`,
+    };
   }
   const labelBody = labelResponse.body as {
     label_url?: string;
