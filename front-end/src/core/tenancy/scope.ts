@@ -32,6 +32,8 @@ export const PermissionSchema = z.enum([
   "catalog:write",
   "orders:read",
   "orders:write",
+  "reports:read",
+  "refunds:write",
   "customer:orders:read",
   "staff:manage",
 ]);
@@ -49,6 +51,8 @@ export const ROLE_PERMISSIONS = {
     "catalog:write",
     "orders:read",
     "orders:write",
+    "reports:read",
+    "refunds:write",
     "staff:manage",
   ],
   tenant_staff: [
@@ -56,6 +60,8 @@ export const ROLE_PERMISSIONS = {
     "catalog:write",
     "orders:read",
     "orders:write",
+    "reports:read",
+    "refunds:write",
   ],
   customer: ["customer:orders:read"],
 } as const satisfies Record<PrincipalRole, readonly Permission[]>;

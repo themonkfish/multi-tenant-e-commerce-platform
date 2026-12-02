@@ -725,6 +725,12 @@ Status snapshot as of 2026-11-23:
       Tenant CMS pages are stored in tenant branding settings and exposed through
       localized published storefront routes. Tenant order reporting now includes
       average order value, units sold, and top-product revenue summaries.
+      Tenant Staff roles now support read-only reports and isolated refund
+      permissions, with matching server guards and localized management controls.
+      Tenant outgoing webhooks include HTTPS endpoint configuration, encrypted
+      signing secrets, HMAC-SHA256 delivery headers, persisted delivery history,
+      and Inngest retry functions. Supabase migration
+      `0036_tenant_webhooks.sql` is required for the webhook tables.
 - [x] Tenant order reporting: the Tenant Owner portal shows tenant-scoped order
       volume, gross sales excluding cancelled orders, paid and COD due counts,
       refund/cancellation counts, and shipped/delivered fulfillment counts.
@@ -1001,7 +1007,7 @@ Before deploying the app:
    `0026_cod_order_cancellation.sql`, `0027_order_delivery_status.sql`,
    `0028_stripe_refunds.sql`, `0029_tenant_domain_removal.sql`,
    `0033_razorpay_payments.sql`, `0034_partial_razorpay_refunds.sql`, and
-   `0035_super_admin_recovery.sql`.
+   `0035_super_admin_recovery.sql`, and `0036_tenant_webhooks.sql`.
    Review each SQL file and run it in that
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or

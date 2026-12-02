@@ -17,6 +17,7 @@ import {
   getTenantProvisioningReadiness,
 } from "@/core/domain/tenant-config";
 import { TenantStaffManagement } from "@/features/tenant-auth/tenant-staff-management";
+import { TenantWebhookSettings } from "@/features/tenant-auth/tenant-webhook-settings";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getTenantOwnerSession } from "@/lib/server/session";
 import { getStripeConfiguration } from "@/lib/server/stripe-payments";
@@ -99,59 +100,59 @@ export default async function TenantDashboardPage({
             publicBaseUrl: storageProvider.publicBaseUrl,
             credentialsConfigured: true,
           })
-      : storageProvider.type === "azure"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "azure",
-            accountName: storageProvider.accountName,
-            container: storageProvider.container,
-            publicBaseUrl: storageProvider.publicBaseUrl,
-            credentialsConfigured: true,
-          })
-      : storageProvider.type === "cloudinary"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "cloudinary",
-            cloudName: storageProvider.cloudName,
-            credentialsConfigured: true,
-          })
-      : storageProvider.type === "gdrive"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "gdrive",
-            folderId: storageProvider.folderId,
-            accountEmail: storageProvider.accountEmail,
-            credentialsConfigured: true,
-          })
-      : storageProvider.type === "dropbox"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "dropbox",
-            folderId: storageProvider.folderId,
-            accountEmail: storageProvider.accountEmail,
-            credentialsConfigured: true,
-          })
-      : storageProvider.type === "onedrive"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "onedrive",
-            folderId: storageProvider.folderId,
-            accountEmail: storageProvider.accountEmail,
-            credentialsConfigured: true,
-          })
-      : storageProvider.type === "custom"
-        ? TenantStorageConnectionViewSchema.parse({
-            type: "custom",
-            uploadUrl: storageProvider.uploadUrl,
-            ...(storageProvider.publicBaseUrl
-              ? { publicBaseUrl: storageProvider.publicBaseUrl }
-              : {}),
-            credentialsConfigured: true,
-          })
-        : TenantStorageConnectionViewSchema.parse({
-            type: "s3",
-            endpoint: storageProvider.endpoint,
-            region: storageProvider.region,
-            bucket: storageProvider.bucket,
-            publicBaseUrl: storageProvider.publicBaseUrl,
-            pathStyle: storageProvider.pathStyle,
-            credentialsConfigured: true,
-          })
+        : storageProvider.type === "azure"
+          ? TenantStorageConnectionViewSchema.parse({
+              type: "azure",
+              accountName: storageProvider.accountName,
+              container: storageProvider.container,
+              publicBaseUrl: storageProvider.publicBaseUrl,
+              credentialsConfigured: true,
+            })
+          : storageProvider.type === "cloudinary"
+            ? TenantStorageConnectionViewSchema.parse({
+                type: "cloudinary",
+                cloudName: storageProvider.cloudName,
+                credentialsConfigured: true,
+              })
+            : storageProvider.type === "gdrive"
+              ? TenantStorageConnectionViewSchema.parse({
+                  type: "gdrive",
+                  folderId: storageProvider.folderId,
+                  accountEmail: storageProvider.accountEmail,
+                  credentialsConfigured: true,
+                })
+              : storageProvider.type === "dropbox"
+                ? TenantStorageConnectionViewSchema.parse({
+                    type: "dropbox",
+                    folderId: storageProvider.folderId,
+                    accountEmail: storageProvider.accountEmail,
+                    credentialsConfigured: true,
+                  })
+                : storageProvider.type === "onedrive"
+                  ? TenantStorageConnectionViewSchema.parse({
+                      type: "onedrive",
+                      folderId: storageProvider.folderId,
+                      accountEmail: storageProvider.accountEmail,
+                      credentialsConfigured: true,
+                    })
+                  : storageProvider.type === "custom"
+                    ? TenantStorageConnectionViewSchema.parse({
+                        type: "custom",
+                        uploadUrl: storageProvider.uploadUrl,
+                        ...(storageProvider.publicBaseUrl
+                          ? { publicBaseUrl: storageProvider.publicBaseUrl }
+                          : {}),
+                        credentialsConfigured: true,
+                      })
+                    : TenantStorageConnectionViewSchema.parse({
+                        type: "s3",
+                        endpoint: storageProvider.endpoint,
+                        region: storageProvider.region,
+                        bucket: storageProvider.bucket,
+                        publicBaseUrl: storageProvider.publicBaseUrl,
+                        pathStyle: storageProvider.pathStyle,
+                        credentialsConfigured: true,
+                      })
     : null;
   const logisticsConnection = settings.shipping.logistics
     ? settings.shipping.logistics.type === "shiprocket"
@@ -188,6 +189,12 @@ export default async function TenantDashboardPage({
     customDomainCount: tenant.domains.length,
   });
   const orderReport = summarizeTenantOrders(orders);
+  const webhookConfig = await store.getTenantWebhookConfig(tenant.id, hostId);
+  const webhookDeliveries = await store.listTenantWebhookDeliveries(
+    tenant.id,
+    hostId,
+    20,
+  );
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 py-8 sm:px-10">
@@ -406,6 +413,32 @@ export default async function TenantDashboardPage({
         </section>
         <h2 className="pt-4 text-xl font-semibold">{staffT("teamAccess")}</h2>
         <TenantStaffManagement initialStaff={staff} />
+        <h2 className="pt-4 text-xl font-semibold">{setupT("storeSetup")}</h2>
+        <TenantWebhookSettings
+          initialWebhook={
+            webhookConfig
+              ? {
+                  id: webhookConfig.id,
+                  url: webhookConfig.url,
+                  events: webhookConfig.events,
+                  active: webhookConfig.active,
+                  secretConfigured: true,
+                  createdAt: webhookConfig.createdAt,
+                  updatedAt: webhookConfig.updatedAt,
+                }
+              : null
+          }
+          initialDeliveries={webhookDeliveries.map((delivery) => ({
+            id: delivery.id,
+            eventType: delivery.eventType,
+            status: delivery.status,
+            attempts: delivery.attempts,
+            lastStatusCode: delivery.lastStatusCode,
+            lastError: delivery.lastError,
+            createdAt: delivery.createdAt,
+            updatedAt: delivery.updatedAt,
+          }))}
+        />
         <h2 className="pt-4 text-xl font-semibold">{setupT("storeSetup")}</h2>
         <div>
           <h3 className="mb-2 font-semibold">{setupT("restConnection")}</h3>

@@ -18,6 +18,8 @@ import {
   TenantDomainClaimSchema,
   TenantRecordSchema,
   TenantStoreSettingsSchema,
+  TenantWebhookConfigSchema,
+  TenantWebhookDeliverySchema,
   createDefaultTenantStoreSettings,
   type HostOwner,
   type HostOwnerInvite,
@@ -26,6 +28,8 @@ import {
   type TenantDomainClaim,
   type TenantRecord,
   type TenantStoreSettings,
+  type TenantWebhookConfig,
+  type TenantWebhookDelivery,
   type UpdateTenantInput,
   type TenantStatus,
 } from "@/core/domain/host-portal";
@@ -116,9 +120,7 @@ const FileStateSchema = z.object({
   tenantOwners: z.array(TenantOwnerSchema).default([]),
   tenantStaff: z.array(TenantStaffSchema).default([]),
   customerAccounts: z.array(CustomerAccountSchema).default([]),
-  customerPasswordResets: z
-    .array(CustomerPasswordResetSchema)
-    .default([]),
+  customerPasswordResets: z.array(CustomerPasswordResetSchema).default([]),
   customerOrders: z.array(CustomerOrderSchema).default([]),
   productReviews: z.array(ProductReviewSchema).default([]),
   tenants: z.array(TenantRecordSchema).default([]),
@@ -133,6 +135,8 @@ const FileStateSchema = z.object({
       }),
     )
     .default([]),
+  tenantWebhookConfigs: z.array(TenantWebhookConfigSchema).default([]),
+  tenantWebhookDeliveries: z.array(TenantWebhookDeliverySchema).default([]),
   discountRedemptions: z
     .array(
       z.object({
@@ -204,6 +208,8 @@ const EMPTY_STATE: FileState = {
   tenants: [],
   tenantDomainClaims: [],
   tenantStoreSettings: [],
+  tenantWebhookConfigs: [],
+  tenantWebhookDeliveries: [],
   discountRedemptions: [],
   tenantRestConnections: [],
   tenantDatabaseProviders: [],
@@ -1638,6 +1644,122 @@ export class FilePlatformStore implements PlatformStore {
     });
   }
 
+  async getTenantWebhookConfig(
+    tenantId: string,
+    hostId: string,
+  ): Promise<TenantWebhookConfig | null> {
+    const state = await this.readState();
+    return (
+      state.tenantWebhookConfigs.find(
+        (candidate) =>
+          candidate.tenantId === tenantId && candidate.hostId === hostId,
+      ) ?? null
+    );
+  }
+
+  async upsertTenantWebhookConfig(
+    config: TenantWebhookConfig,
+  ): Promise<TenantWebhookConfig> {
+    const parsed = TenantWebhookConfigSchema.parse(config);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const index = state.tenantWebhookConfigs.findIndex(
+        (candidate) =>
+          candidate.tenantId === parsed.tenantId &&
+          candidate.hostId === parsed.hostId,
+      );
+      if (index === -1) {
+        state.tenantWebhookConfigs.push(parsed);
+      } else {
+        state.tenantWebhookConfigs[index] = parsed;
+      }
+      await this.writeState(state);
+      return parsed;
+    });
+  }
+
+  async deleteTenantWebhookConfig(
+    tenantId: string,
+    hostId: string,
+  ): Promise<boolean> {
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const index = state.tenantWebhookConfigs.findIndex(
+        (candidate) =>
+          candidate.tenantId === tenantId && candidate.hostId === hostId,
+      );
+      if (index === -1) return false;
+      const [removed] = state.tenantWebhookConfigs.splice(index, 1);
+      state.tenantWebhookDeliveries = state.tenantWebhookDeliveries.filter(
+        (delivery) => delivery.webhookId !== removed.id,
+      );
+      await this.writeState(state);
+      return true;
+    });
+  }
+
+  async createTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery> {
+    const parsed = TenantWebhookDeliverySchema.parse(delivery);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      state.tenantWebhookDeliveries.push(parsed);
+      await this.writeState(state);
+      return parsed;
+    });
+  }
+
+  async updateTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery | null> {
+    const parsed = TenantWebhookDeliverySchema.parse(delivery);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const index = state.tenantWebhookDeliveries.findIndex(
+        (candidate) =>
+          candidate.id === parsed.id &&
+          candidate.tenantId === parsed.tenantId &&
+          candidate.hostId === parsed.hostId,
+      );
+      if (index === -1) return null;
+      state.tenantWebhookDeliveries[index] = parsed;
+      await this.writeState(state);
+      return parsed;
+    });
+  }
+
+  async getTenantWebhookDelivery(
+    tenantId: string,
+    hostId: string,
+    deliveryId: string,
+  ): Promise<TenantWebhookDelivery | null> {
+    const state = await this.readState();
+    return (
+      state.tenantWebhookDeliveries.find(
+        (candidate) =>
+          candidate.id === deliveryId &&
+          candidate.tenantId === tenantId &&
+          candidate.hostId === hostId,
+      ) ?? null
+    );
+  }
+
+  async listTenantWebhookDeliveries(
+    tenantId: string,
+    hostId: string,
+    limit = 50,
+  ): Promise<TenantWebhookDelivery[]> {
+    const state = await this.readState();
+    return state.tenantWebhookDeliveries
+      .filter(
+        (candidate) =>
+          candidate.tenantId === tenantId && candidate.hostId === hostId,
+      )
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+      .slice(0, Math.min(Math.max(limit, 1), 100));
+  }
+
   async getTenantRestConnection(
     tenantId: string,
     hostId: string,
@@ -1854,8 +1976,7 @@ export class FilePlatformStore implements PlatformStore {
             config.type === "dropbox" ||
             config.type === "onedrive"
               ? config.oauthTokenRef
-              : config.credentialsRef) &&
-          candidate.tenantId === input.tenantId,
+              : config.credentialsRef) && candidate.tenantId === input.tenantId,
       );
       if (!tenant || !host || !secret) return null;
 

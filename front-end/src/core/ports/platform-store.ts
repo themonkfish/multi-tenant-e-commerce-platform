@@ -14,6 +14,8 @@ import type {
   TenantStoreSettings,
   TenantStatus,
   UpdateTenantInput,
+  TenantWebhookConfig,
+  TenantWebhookDelivery,
 } from "@/core/domain/host-portal";
 import type {
   TenantDatabaseProviderConfig,
@@ -305,6 +307,30 @@ export interface PlatformStore
     updatedAt: string;
     auditEvent: AuditEvent;
   }): Promise<TenantStoreSettings | null>;
+  getTenantWebhookConfig(
+    tenantId: string,
+    hostId: string,
+  ): Promise<TenantWebhookConfig | null>;
+  upsertTenantWebhookConfig(
+    config: TenantWebhookConfig,
+  ): Promise<TenantWebhookConfig>;
+  deleteTenantWebhookConfig(tenantId: string, hostId: string): Promise<boolean>;
+  createTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery>;
+  updateTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery | null>;
+  getTenantWebhookDelivery(
+    tenantId: string,
+    hostId: string,
+    deliveryId: string,
+  ): Promise<TenantWebhookDelivery | null>;
+  listTenantWebhookDeliveries(
+    tenantId: string,
+    hostId: string,
+    limit?: number,
+  ): Promise<TenantWebhookDelivery[]>;
   getTenantRestConnection(
     tenantId: string,
     hostId: string,

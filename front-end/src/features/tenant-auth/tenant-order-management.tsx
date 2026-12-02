@@ -80,9 +80,11 @@ function errorMessage(body: unknown, t: (key: string) => string): string {
 
 export function TenantOrderManagement({
   canManage,
+  canRefund,
   locale,
 }: {
   canManage: boolean;
+  canRefund: boolean;
   locale: string;
 }) {
   const t = useTranslations("TenantOrders");
@@ -340,14 +342,11 @@ export function TenantOrderManagement({
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
-        "/api/tenant/shipments/shiprocket/cancel",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId: order.id }),
-        },
-      );
+      const response = await fetch("/api/tenant/shipments/shiprocket/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
       const body: unknown = await response.json();
       if (!response.ok) {
         setError(errorMessage(body, t));
@@ -930,7 +929,7 @@ export function TenantOrderManagement({
               {busy ? t("updating") : t("markProcessing")}
             </button>
           )}
-          {canManage &&
+          {canRefund &&
             (selected.paymentMethod === "stripe" ||
               selected.paymentMethod === "razorpay") &&
             selected.status !== "Cancelled" && (

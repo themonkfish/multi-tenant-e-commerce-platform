@@ -4,6 +4,7 @@ import {
   retryCarrierEventFunction,
   sendPasswordResetEmailFunction,
   sendInvitationEmailFunction,
+  deliverTenantWebhookFunction,
 } from "@/lib/server/inngest-functions";
 
 export const runtime = "nodejs";
@@ -14,5 +15,6 @@ export const { GET, POST, PUT } = serve({
     sendInvitationEmailFunction,
     retryCarrierEventFunction,
     sendPasswordResetEmailFunction,
+    deliverTenantWebhookFunction,
   ],
 });

@@ -266,6 +266,14 @@ export function TenantStaffManagement({
             <input type="checkbox" name="permissions" value="orders:write" />
             {t("updateOrderStatus")}
           </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="permissions" value="reports:read" />
+            {t("readReports")}
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="permissions" value="refunds:write" />
+            {t("processRefunds")}
+          </label>
         </fieldset>
         {error && (
           <p className="text-sm text-red-700 sm:col-span-2" role="alert">
@@ -325,6 +333,8 @@ export function TenantStaffManagement({
                       ["catalog:write", t("manageCatalog")],
                       ["orders:read", t("readOrders")],
                       ["orders:write", t("updateOrderStatus")],
+                      ["reports:read", t("readReports")],
+                      ["refunds:write", t("processRefunds")],
                     ] as const
                   ).map(([permission, label]) => (
                     <label className="flex items-center gap-2" key={permission}>

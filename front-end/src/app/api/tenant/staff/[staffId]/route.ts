@@ -165,6 +165,9 @@ function normalizePermissions(
         ? ["catalog:read" as const]
         : []),
       ...(permissions.includes("orders:write") ? ["orders:read" as const] : []),
+      ...(permissions.includes("refunds:write")
+        ? ["orders:read" as const]
+        : []),
     ]),
   ];
 }

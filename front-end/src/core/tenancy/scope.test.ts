@@ -136,6 +136,8 @@ describe("canAccessScope", () => {
         "catalog:write",
         "orders:read",
         "orders:write",
+        "reports:read",
+        "refunds:write",
       ],
     };
 
@@ -143,6 +145,8 @@ describe("canAccessScope", () => {
     expect(canAccessPermission(staff, "catalog:write")).toBe(true);
     expect(canAccessPermission(staff, "orders:read")).toBe(true);
     expect(canAccessPermission(staff, "orders:write")).toBe(true);
+    expect(canAccessPermission(staff, "reports:read")).toBe(true);
+    expect(canAccessPermission(staff, "refunds:write")).toBe(true);
     expect(canAccessPermission(staff, "settings:write")).toBe(false);
     expect(canAccessPermission(staff, "tenant:write")).toBe(false);
     expect(canAccessPermission(staff, "staff:manage")).toBe(false);

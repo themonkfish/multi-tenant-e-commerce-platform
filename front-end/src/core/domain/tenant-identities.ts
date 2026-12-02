@@ -7,6 +7,8 @@ export const TenantStaffPermissionSchema = z.enum([
   "catalog:write",
   "orders:read",
   "orders:write",
+  "reports:read",
+  "refunds:write",
 ]);
 
 export const TenantStaffSchema = z.object({
@@ -23,6 +25,8 @@ export const TenantStaffSchema = z.object({
         (!permissions.includes("catalog:write") ||
           permissions.includes("catalog:read")) &&
         (!permissions.includes("orders:write") ||
+          permissions.includes("orders:read")) &&
+        (!permissions.includes("refunds:write") ||
           permissions.includes("orders:read")),
       "Write permissions require the matching read permission",
     ),
@@ -55,9 +59,7 @@ export const CustomerPasswordResetSchema = z.object({
   expiresAt: z.iso.datetime(),
   createdAt: z.iso.datetime(),
 });
-export type CustomerPasswordReset = z.infer<
-  typeof CustomerPasswordResetSchema
->;
+export type CustomerPasswordReset = z.infer<typeof CustomerPasswordResetSchema>;
 
 export const CustomerOrderItemSchema = z.object({
   productId: z.string().min(1).max(128),

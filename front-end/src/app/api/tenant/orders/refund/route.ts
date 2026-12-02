@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!session || session.scope.kind !== "tenant") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  if (!canAccessPermission(session, "orders:write")) {
+  if (!canAccessPermission(session, "refunds:write")) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   if (!isSameOrigin(request)) {

@@ -67,6 +67,7 @@ export default async function TenantOrdersPage({
       <section className="py-8">
         <TenantOrderManagement
           canManage={canAccessPermission(session, "orders:write")}
+          canRefund={canAccessPermission(session, "refunds:write")}
           locale={locale}
         />
       </section>

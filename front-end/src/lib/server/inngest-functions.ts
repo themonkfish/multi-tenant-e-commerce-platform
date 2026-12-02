@@ -3,6 +3,7 @@ import { sendInvitationEmail } from "./invitation-email";
 import { applyCarrierEvent } from "./carrier-event-handler";
 import type { CarrierEventStatus } from "./carrier-webhooks";
 import { sendPasswordResetEmail } from "./password-reset-email";
+import { deliverTenantWebhook } from "./tenant-webhooks";
 
 export const inngest = new Inngest({
   id: "multi-tenant-e-commerce-platform",
@@ -83,5 +84,28 @@ export const sendPasswordResetEmailFunction = inngest.createFunction(
       throw new Error("Password reset email delivery failed");
     }
     return { status: result };
+  },
+);
+
+export const deliverTenantWebhookFunction = inngest.createFunction(
+  {
+    id: "deliver-tenant-webhook",
+    retries: 5,
+    triggers: [{ event: "webhook/delivery.requested" }],
+  },
+  async ({ event }) => {
+    const data = event.data as {
+      tenantId: string;
+      hostId: string;
+      deliveryId: string;
+    };
+    const result = await deliverTenantWebhook({
+      ...data,
+      queueRetries: false,
+    });
+    if (!result.ok) {
+      throw new Error(`Webhook delivery failed: ${result.error ?? "unknown"}`);
+    }
+    return { status: "delivered", statusCode: result.statusCode };
   },
 );

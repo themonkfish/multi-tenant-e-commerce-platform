@@ -23,6 +23,7 @@ import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getCustomerSession } from "@/lib/server/session";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
+import { emitTenantWebhook } from "@/lib/server/tenant-webhooks";
 import {
   createDemoCheckoutSessionId,
   isDemoCheckoutSession,
@@ -723,6 +724,21 @@ export async function POST(request: Request) {
     }
     order = result.order;
     orderCreated = result.created;
+    if (orderCreated) {
+      await emitTenantWebhook({
+        tenantId: session.scope.id,
+        hostId: session.scope.hostId,
+        event: "order.created",
+        data: {
+          orderId: order.id,
+          status: order.status,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          total: order.total,
+          currency: order.currency,
+        },
+      });
+    }
     const storedCartMatches =
       order.paymentMethod === parsed.data.paymentMethod &&
       order.items.length === parsed.data.items.length &&
@@ -905,8 +921,7 @@ export async function POST(request: Request) {
     try {
       const razorpayConfig = checkoutSettings.payments.razorpayConfig;
       let razorpayCredentials:
-        | { keyId: string; keySecret: string; webhookSecret: string }
-        | undefined;
+        { keyId: string; keySecret: string; webhookSecret: string } | undefined;
       if (razorpayConfig) {
         try {
           const secret = await getSecretVault().getSecret(
@@ -935,9 +950,7 @@ export async function POST(request: Request) {
       const checkout = await createRazorpayCheckoutOrder({
         order: prepared.order,
         storeName: checkoutSettings.branding.name,
-        ...(razorpayCredentials
-          ? { credentials: razorpayCredentials }
-          : {}),
+        ...(razorpayCredentials ? { credentials: razorpayCredentials } : {}),
       });
       const savedOrder = await store.saveCustomerOrderPaymentSession({
         tenantId: order.tenantId,

@@ -562,6 +562,79 @@ export type PlatformDatabase = {
         };
         Relationships: [];
       };
+      platform_tenant_webhooks: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          host_id: string;
+          url: string;
+          secret_ref: string;
+          events: string[];
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          tenant_id: string;
+          host_id: string;
+          url: string;
+          secret_ref: string;
+          events: string[];
+          active?: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          url?: string;
+          secret_ref?: string;
+          events?: string[];
+          active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_tenant_webhook_deliveries: {
+        Row: {
+          id: string;
+          tenant_id: string;
+          host_id: string;
+          webhook_id: string;
+          event_type: string;
+          payload: Json;
+          status: "pending" | "succeeded" | "failed";
+          attempts: number;
+          last_status_code: number | null;
+          last_error: string | null;
+          next_retry_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          tenant_id: string;
+          host_id: string;
+          webhook_id: string;
+          event_type: string;
+          payload: Json;
+          status: "pending" | "succeeded" | "failed";
+          attempts?: number;
+          last_status_code?: number | null;
+          last_error?: string | null;
+          next_retry_at?: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Update: {
+          status?: "pending" | "succeeded" | "failed";
+          attempts?: number;
+          last_status_code?: number | null;
+          last_error?: string | null;
+          next_retry_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       platform_tenant_database_providers: {
         Row: {
           tenant_id: string;

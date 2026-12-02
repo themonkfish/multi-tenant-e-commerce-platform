@@ -41,9 +41,11 @@ export function TenantStaffLoginForm() {
           ? body.permissions
           : [];
       router.push(
-        permissions.includes("orders:read")
-          ? "/tenant/orders"
-          : "/tenant/products",
+        permissions.includes("reports:read")
+          ? "/tenant/reports"
+          : permissions.includes("orders:read")
+            ? "/tenant/orders"
+            : "/tenant/products",
       );
       router.refresh();
     } catch {

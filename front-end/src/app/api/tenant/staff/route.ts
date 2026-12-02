@@ -14,7 +14,7 @@ import { getTenantOwnerSession } from "@/lib/server/session";
 const CreateStaffSchema = z.object({
   email: z.email().transform((email) => email.trim().toLowerCase()),
   password: z.string().min(14).max(128),
-  permissions: z.array(TenantStaffPermissionSchema).min(1).max(4),
+  permissions: z.array(TenantStaffPermissionSchema).min(1).max(6),
 });
 
 export async function GET() {
@@ -79,6 +79,9 @@ export async function POST(request: Request) {
             ? ["catalog:read" as const]
             : []),
           ...(parsed.data.permissions.includes("orders:write")
+            ? ["orders:read" as const]
+            : []),
+          ...(parsed.data.permissions.includes("refunds:write")
             ? ["orders:read" as const]
             : []),
         ]),

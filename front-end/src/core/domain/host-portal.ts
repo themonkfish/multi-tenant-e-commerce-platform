@@ -1,5 +1,43 @@
 import { z } from "zod";
 
+export const TenantWebhookEventSchema = z.enum([
+  "order.created",
+  "order.updated",
+  "payment.updated",
+  "fulfillment.updated",
+]);
+export type TenantWebhookEvent = z.infer<typeof TenantWebhookEventSchema>;
+
+export const TenantWebhookConfigSchema = z.object({
+  id: z.uuid(),
+  tenantId: z.uuid(),
+  hostId: z.uuid(),
+  url: z.url({ protocol: /^https$/ }),
+  secretRef: z.string().min(1),
+  events: z.array(TenantWebhookEventSchema).min(1).max(4),
+  active: z.boolean(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type TenantWebhookConfig = z.infer<typeof TenantWebhookConfigSchema>;
+
+export const TenantWebhookDeliverySchema = z.object({
+  id: z.uuid(),
+  tenantId: z.uuid(),
+  hostId: z.uuid(),
+  webhookId: z.uuid(),
+  eventType: TenantWebhookEventSchema,
+  payload: z.record(z.string(), z.unknown()),
+  status: z.enum(["pending", "succeeded", "failed"]),
+  attempts: z.number().int().nonnegative(),
+  lastStatusCode: z.number().int().optional(),
+  lastError: z.string().max(500).optional(),
+  nextRetryAt: z.iso.datetime().optional(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type TenantWebhookDelivery = z.infer<typeof TenantWebhookDeliverySchema>;
+
 export const HostOwnerSchema = z.object({
   id: z.uuid(),
   hostId: z.uuid(),
@@ -129,42 +167,44 @@ const TenantDiscountsSchema = z
 
 export const TenantStoreSettingsSchema = z
   .object({
-    branding: z.object({
-      name: z.string().trim().min(1).max(120),
-      description: z.string().trim().max(500),
-      logoUrl: z.url({ protocol: /^https$/ }).optional(),
-      primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      pages: z
-        .array(
-          z
-            .object({
-              slug: z
-                .string()
-                .trim()
-                .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-                .max(80),
-              title: z.string().trim().min(1).max(120),
-              content: z.string().trim().min(1).max(10_000),
-              published: z.boolean(),
-            })
-            .strict(),
-        )
-        .max(50)
-        .optional(),
-    }).superRefine((branding, context) => {
-      const slugs = new Set<string>();
-      (branding.pages ?? []).forEach((page, index) => {
-        if (slugs.has(page.slug)) {
-          context.addIssue({
-            code: "custom",
-            path: ["pages", index, "slug"],
-            message: "CMS page slugs must be unique",
-          });
-        }
-        slugs.add(page.slug);
-      });
-    }),
+    branding: z
+      .object({
+        name: z.string().trim().min(1).max(120),
+        description: z.string().trim().max(500),
+        logoUrl: z.url({ protocol: /^https$/ }).optional(),
+        primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+        accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+        pages: z
+          .array(
+            z
+              .object({
+                slug: z
+                  .string()
+                  .trim()
+                  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+                  .max(80),
+                title: z.string().trim().min(1).max(120),
+                content: z.string().trim().min(1).max(10_000),
+                published: z.boolean(),
+              })
+              .strict(),
+          )
+          .max(50)
+          .optional(),
+      })
+      .superRefine((branding, context) => {
+        const slugs = new Set<string>();
+        (branding.pages ?? []).forEach((page, index) => {
+          if (slugs.has(page.slug)) {
+            context.addIssue({
+              code: "custom",
+              path: ["pages", index, "slug"],
+              message: "CMS page slugs must be unique",
+            });
+          }
+          slugs.add(page.slug);
+        });
+      }),
     locale: z.object({
       defaultLocale: LocaleTagSchema,
       locales: z.array(LocaleTagSchema).min(1).max(20),

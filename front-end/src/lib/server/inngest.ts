@@ -33,6 +33,14 @@ export type BackgroundEvent =
         resetUrl: string;
         expiresAt: string;
       };
+    }
+  | {
+      name: "webhook/delivery.requested";
+      data: {
+        tenantId: string;
+        hostId: string;
+        deliveryId: string;
+      };
     };
 
 export async function enqueueBackgroundEvent(event: BackgroundEvent) {

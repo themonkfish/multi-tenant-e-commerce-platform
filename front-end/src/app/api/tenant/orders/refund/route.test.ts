@@ -5,13 +5,12 @@ const {
   getPlatformStore,
   createStripeRefund,
   createRazorpayRefund,
-} =
-  vi.hoisted(() => ({
-    getTenantPortalSession: vi.fn(),
-    getPlatformStore: vi.fn(),
-    createStripeRefund: vi.fn(),
-    createRazorpayRefund: vi.fn(),
-  }));
+} = vi.hoisted(() => ({
+  getTenantPortalSession: vi.fn(),
+  getPlatformStore: vi.fn(),
+  createStripeRefund: vi.fn(),
+  createRazorpayRefund: vi.fn(),
+}));
 
 vi.mock("@/lib/server/session", () => ({ getTenantPortalSession }));
 vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
@@ -44,7 +43,12 @@ describe("POST /api/tenant/orders/refund", () => {
       userId: "550e8400-e29b-41d4-a716-446655440020",
       role: "tenant_owner",
       scope: { kind: "tenant", id: tenantId, hostId },
-      permissions: ["tenant:read", "tenant:write", "orders:write"],
+      permissions: [
+        "tenant:read",
+        "tenant:write",
+        "orders:write",
+        "refunds:write",
+      ],
     });
     const order = {
       id: orderId,
@@ -81,7 +85,7 @@ describe("POST /api/tenant/orders/refund", () => {
       userId: "550e8400-e29b-41d4-a716-446655440020",
       role: "tenant_owner",
       scope: { kind: "tenant", id: tenantId, hostId },
-      permissions: ["orders:write"],
+      permissions: ["orders:write", "refunds:write"],
     });
     const order = {
       id: orderId,
@@ -119,7 +123,7 @@ describe("POST /api/tenant/orders/refund", () => {
       userId: "550e8400-e29b-41d4-a716-446655440020",
       role: "tenant_owner",
       scope: { kind: "tenant", id: tenantId, hostId },
-      permissions: ["orders:write"],
+      permissions: ["orders:write", "refunds:write"],
     });
     getPlatformStore.mockReturnValue({
       consumeRateLimit: vi.fn().mockResolvedValue(true),
@@ -146,7 +150,7 @@ describe("POST /api/tenant/orders/refund", () => {
       userId: "550e8400-e29b-41d4-a716-446655440020",
       role: "tenant_owner",
       scope: { kind: "tenant", id: tenantId, hostId },
-      permissions: ["orders:write"],
+      permissions: ["orders:write", "refunds:write"],
     });
     getPlatformStore.mockReturnValue({
       consumeRateLimit: vi.fn().mockResolvedValue(true),

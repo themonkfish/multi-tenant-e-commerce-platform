@@ -102,6 +102,26 @@ describe("tenant staff account management", () => {
     );
   });
 
+  it("adds order read access when refund processing is assigned", async () => {
+    const store = setupStore({
+      updateTenantStaff: vi.fn().mockResolvedValue({
+        ...staff,
+        permissions: ["orders:read", "refunds:write"],
+      }),
+    });
+    const response = await PATCH(
+      request("PATCH", { permissions: ["refunds:write"] }),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    expect(store.updateTenantStaff).toHaveBeenCalledWith({
+      staffId,
+      tenantId,
+      permissions: ["refunds:write", "orders:read"],
+    });
+  });
+
   it("does not permit removing every permission", async () => {
     const store = setupStore();
     const response = await PATCH(

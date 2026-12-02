@@ -14,6 +14,8 @@ import {
   TenantDomainClaimSchema,
   TenantRecordSchema,
   TenantStoreSettingsSchema,
+  TenantWebhookConfigSchema,
+  TenantWebhookDeliverySchema,
   createDefaultTenantStoreSettings,
   type HostOwner,
   type HostOwnerInvite,
@@ -22,6 +24,8 @@ import {
   type TenantDomainClaim,
   type TenantRecord,
   type TenantStoreSettings,
+  type TenantWebhookConfig,
+  type TenantWebhookDelivery,
   type TenantStatus,
   type UpdateTenantInput,
 } from "@/core/domain/host-portal";
@@ -59,6 +63,7 @@ import type {
   SuperAdminRecord,
 } from "@/core/ports/platform-store";
 import type { AccessScope } from "@/core/tenancy/scope";
+import type { Json } from "./database.types";
 import {
   ProductReviewSchema,
   type ProductReview,
@@ -1508,9 +1513,7 @@ export class SupabasePlatformStore implements PlatformStore {
         ...(input.refundedAmount !== undefined
           ? { refunded_amount: input.refundedAmount }
           : {}),
-        ...(input.refundIds
-          ? { refund_ids: input.refundIds }
-          : {}),
+        ...(input.refundIds ? { refund_ids: input.refundIds } : {}),
       })
       .eq("tenant_id", input.tenantId)
       .eq("customer_id", input.customerId)
@@ -1878,6 +1881,215 @@ export class SupabasePlatformStore implements PlatformStore {
       );
     }
     return data ? settings : null;
+  }
+
+  async getTenantWebhookConfig(
+    tenantId: string,
+    hostId: string,
+  ): Promise<TenantWebhookConfig | null> {
+    const { data, error } = await this.client
+      .from("platform_tenant_webhooks")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("host_id", hostId)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not load tenant webhook: ${error.message}`);
+    }
+    if (!data) return null;
+    return TenantWebhookConfigSchema.parse({
+      id: data.id,
+      tenantId: data.tenant_id,
+      hostId: data.host_id,
+      url: data.url,
+      secretRef: data.secret_ref,
+      events: data.events,
+      active: data.active,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    });
+  }
+
+  async upsertTenantWebhookConfig(
+    config: TenantWebhookConfig,
+  ): Promise<TenantWebhookConfig> {
+    const parsed = TenantWebhookConfigSchema.parse(config);
+    const { data, error } = await this.client
+      .from("platform_tenant_webhooks")
+      .upsert(
+        {
+          id: parsed.id,
+          tenant_id: parsed.tenantId,
+          host_id: parsed.hostId,
+          url: parsed.url,
+          secret_ref: parsed.secretRef,
+          events: parsed.events,
+          active: parsed.active,
+          created_at: parsed.createdAt,
+          updated_at: parsed.updatedAt,
+        },
+        { onConflict: "tenant_id" },
+      )
+      .select("*")
+      .single();
+    if (error) {
+      throw new Error(`Could not save tenant webhook: ${error.message}`);
+    }
+    return TenantWebhookConfigSchema.parse({
+      id: data.id,
+      tenantId: data.tenant_id,
+      hostId: data.host_id,
+      url: data.url,
+      secretRef: data.secret_ref,
+      events: data.events,
+      active: data.active,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    });
+  }
+
+  async deleteTenantWebhookConfig(
+    tenantId: string,
+    hostId: string,
+  ): Promise<boolean> {
+    const { data, error } = await this.client
+      .from("platform_tenant_webhooks")
+      .delete()
+      .eq("tenant_id", tenantId)
+      .eq("host_id", hostId)
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not delete tenant webhook: ${error.message}`);
+    }
+    return Boolean(data);
+  }
+
+  async createTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery> {
+    const parsed = TenantWebhookDeliverySchema.parse(delivery);
+    const { data, error } = await this.client
+      .from("platform_tenant_webhook_deliveries")
+      .insert({
+        id: parsed.id,
+        tenant_id: parsed.tenantId,
+        host_id: parsed.hostId,
+        webhook_id: parsed.webhookId,
+        event_type: parsed.eventType,
+        payload: parsed.payload as Json,
+        status: parsed.status,
+        attempts: parsed.attempts,
+        last_status_code: parsed.lastStatusCode ?? null,
+        last_error: parsed.lastError ?? null,
+        next_retry_at: parsed.nextRetryAt ?? null,
+        created_at: parsed.createdAt,
+        updated_at: parsed.updatedAt,
+      })
+      .select("*")
+      .single();
+    if (error) {
+      throw new Error(`Could not create webhook delivery: ${error.message}`);
+    }
+    return this.webhookDeliveryFromRow(data);
+  }
+
+  async updateTenantWebhookDelivery(
+    delivery: TenantWebhookDelivery,
+  ): Promise<TenantWebhookDelivery | null> {
+    const parsed = TenantWebhookDeliverySchema.parse(delivery);
+    const { data, error } = await this.client
+      .from("platform_tenant_webhook_deliveries")
+      .update({
+        status: parsed.status,
+        attempts: parsed.attempts,
+        last_status_code: parsed.lastStatusCode ?? null,
+        last_error: parsed.lastError ?? null,
+        next_retry_at: parsed.nextRetryAt ?? null,
+        updated_at: parsed.updatedAt,
+      })
+      .eq("id", parsed.id)
+      .eq("tenant_id", parsed.tenantId)
+      .eq("host_id", parsed.hostId)
+      .select("*")
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not update webhook delivery: ${error.message}`);
+    }
+    return data ? this.webhookDeliveryFromRow(data) : null;
+  }
+
+  async getTenantWebhookDelivery(
+    tenantId: string,
+    hostId: string,
+    deliveryId: string,
+  ): Promise<TenantWebhookDelivery | null> {
+    const { data, error } = await this.client
+      .from("platform_tenant_webhook_deliveries")
+      .select("*")
+      .eq("id", deliveryId)
+      .eq("tenant_id", tenantId)
+      .eq("host_id", hostId)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not load webhook delivery: ${error.message}`);
+    }
+    return data ? this.webhookDeliveryFromRow(data) : null;
+  }
+
+  async listTenantWebhookDeliveries(
+    tenantId: string,
+    hostId: string,
+    limit = 50,
+  ): Promise<TenantWebhookDelivery[]> {
+    const { data, error } = await this.client
+      .from("platform_tenant_webhook_deliveries")
+      .select("*")
+      .eq("tenant_id", tenantId)
+      .eq("host_id", hostId)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(Math.max(limit, 1), 100));
+    if (error) {
+      throw new Error(`Could not list webhook deliveries: ${error.message}`);
+    }
+    return (data ?? []).map((row) => this.webhookDeliveryFromRow(row));
+  }
+
+  private webhookDeliveryFromRow(row: {
+    id: string;
+    tenant_id: string;
+    host_id: string;
+    webhook_id: string;
+    event_type: string;
+    payload: Json;
+    status: "pending" | "succeeded" | "failed";
+    attempts: number;
+    last_status_code: number | null;
+    last_error: string | null;
+    next_retry_at: string | null;
+    created_at: string;
+    updated_at: string;
+  }): TenantWebhookDelivery {
+    return TenantWebhookDeliverySchema.parse({
+      id: row.id,
+      tenantId: row.tenant_id,
+      hostId: row.host_id,
+      webhookId: row.webhook_id,
+      eventType: row.event_type,
+      payload:
+        row.payload &&
+        typeof row.payload === "object" &&
+        !Array.isArray(row.payload)
+          ? (row.payload as Record<string, unknown>)
+          : {},
+      status: row.status,
+      attempts: row.attempts,
+      lastStatusCode: row.last_status_code ?? undefined,
+      lastError: row.last_error ?? undefined,
+      nextRetryAt: row.next_retry_at ?? undefined,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    });
   }
 
   async getTenantRestConnection(
@@ -2579,9 +2791,7 @@ function customerOrderFromRow(row: {
     ...(row.payment_intent_id
       ? { paymentIntentId: row.payment_intent_id }
       : {}),
-    ...(row.refunded_amount
-      ? { refundedAmount: row.refunded_amount }
-      : {}),
+    ...(row.refunded_amount ? { refundedAmount: row.refunded_amount } : {}),
     ...(Array.isArray(row.refund_ids)
       ? {
           refundIds: row.refund_ids.filter(
