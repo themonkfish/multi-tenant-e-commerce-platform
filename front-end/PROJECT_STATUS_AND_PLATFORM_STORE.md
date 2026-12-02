@@ -580,6 +580,10 @@ Status snapshot as of 2026-12-02:
       compliance work, and confirmation of India platform eligibility.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
+      PhonePe is selected as the first India regional gateway. Initial settings,
+      order/payment, localized UI, and INR checkout validation exist; live
+      provider API, signed webhook, return, reconciliation, and refund flows
+      remain pending.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed

@@ -68,7 +68,7 @@ export function StorefrontCartPage({
   const [discountError, setDiscountError] = useState("");
   const [error, setError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<
-    "stripe" | "razorpay" | "cash_on_delivery"
+    "stripe" | "razorpay" | "phonepe" | "cash_on_delivery"
   >("stripe");
   const [deliveryAddress, setDeliveryAddress] =
     useState<CustomerDeliveryAddress>({

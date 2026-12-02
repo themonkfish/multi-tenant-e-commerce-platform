@@ -299,6 +299,8 @@
     "stripeCheckoutDescription": "प्लेटफ़ॉर्म पर Stripe कुंजियाँ कॉन्फ़िगर होने पर कार्ड चेकआउट दिखाएँ।",
     "razorpayCheckout": "Razorpay Checkout",
     "razorpayCheckoutDescription": "INR ऑर्डर के लिए Razorpay UPI और कार्ड चेकआउट दिखाएँ।",
+    "phonePeCheckout": "PhonePe चेकआउट",
+    "phonePeCheckoutDescription": "पात्र INR ऑर्डर के लिए PhonePe चेकआउट दिखाएँ।",
     "cashOnDelivery": "कैश ऑन डिलीवरी",
     "cashOnDeliveryDescription": "केवल INR ऑर्डर और भारत के डिलीवरी पते के लिए उपलब्ध।",
     "discountCodesJson": "छूट कोड (JSON)",

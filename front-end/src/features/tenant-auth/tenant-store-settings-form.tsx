@@ -187,6 +187,7 @@ export function TenantStoreSettingsForm({
       payments: {
         stripe: form.get("paymentStripe") === "on",
         razorpay: form.get("paymentRazorpay") === "on",
+        phonepe: form.get("paymentPhonePe") === "on",
         ...(settings.payments.razorpayConfig
           ? { razorpayConfig: settings.payments.razorpayConfig }
           : {}),
@@ -376,6 +377,20 @@ export function TenantStoreSettingsForm({
             {t("razorpayCheckout")}
             <span className="block font-normal text-slate-600">
               {t("razorpayCheckoutDescription")}
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm font-medium">
+          <input
+            className="mt-0.5"
+            name="paymentPhonePe"
+            type="checkbox"
+            defaultChecked={settings.payments.phonepe}
+          />
+          <span>
+            {t("phonePeCheckout")}
+            <span className="block font-normal text-slate-600">
+              {t("phonePeCheckoutDescription")}
             </span>
           </span>
         </label>

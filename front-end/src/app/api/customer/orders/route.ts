@@ -44,7 +44,7 @@ const CreateOrderSchema = z
   .object({
     idempotencyKey: z.uuid(),
     paymentMethod: z
-      .enum(["stripe", "razorpay", "cash_on_delivery"])
+      .enum(["stripe", "razorpay", "phonepe", "cash_on_delivery"])
       .default("stripe"),
     discountCode: z
       .string()

@@ -167,7 +167,7 @@ const CustomerOrderBaseSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   itemCount: z.number().int().positive(),
   paymentMethod: z
-    .enum(["stripe", "razorpay", "cash_on_delivery"])
+    .enum(["stripe", "razorpay", "phonepe", "cash_on_delivery"])
     .default("stripe"),
   paymentStatus: z
     .enum(["pending", "paid", "failed", "cod_due", "refunded"])

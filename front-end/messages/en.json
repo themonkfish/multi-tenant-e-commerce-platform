@@ -296,6 +296,8 @@
     "paymentMethodsDescription": "Stripe Checkout uses the platform's configured keys. Tenant-specific Stripe Connect onboarding is not available yet.",
     "razorpayCheckout": "Razorpay Checkout",
     "razorpayCheckoutDescription": "Show Razorpay UPI and card checkout for INR orders.",
+    "phonePeCheckout": "PhonePe Checkout",
+    "phonePeCheckoutDescription": "Show PhonePe checkout for eligible INR orders.",
     "stripeCheckout": "Stripe Checkout",
     "stripeCheckoutDescription": "Show card checkout when Stripe keys are configured on the platform.",
     "cashOnDelivery": "Cash on delivery",

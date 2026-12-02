@@ -299,6 +299,8 @@
     "stripeCheckoutDescription": "Afficher le paiement par carte lorsque les clés Stripe sont configurées sur la plateforme.",
     "razorpayCheckout": "Razorpay Checkout",
     "razorpayCheckoutDescription": "Afficher Razorpay UPI et carte pour les commandes en INR.",
+    "phonePeCheckout": "Paiement PhonePe",
+    "phonePeCheckoutDescription": "Afficher PhonePe pour les commandes éligibles en INR.",
     "cashOnDelivery": "Paiement à la livraison",
     "cashOnDeliveryDescription": "Disponible uniquement pour les commandes en INR avec une adresse de livraison en Inde.",
     "discountCodesJson": "Codes de réduction (JSON)",

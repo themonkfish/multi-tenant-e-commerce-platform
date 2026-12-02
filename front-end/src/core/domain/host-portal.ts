@@ -329,9 +329,22 @@ export const TenantStoreSettingsSchema = z
             credentialsRef: z.string().min(1),
           })
           .optional(),
+        phonepe: z.boolean().default(false),
+        phonepeConfig: z
+          .object({
+            merchantId: z.string().trim().min(1).max(80),
+            credentialsRef: z.string().min(1),
+            mode: z.enum(["test", "live"]).default("test"),
+          })
+          .optional(),
         cashOnDelivery: z.boolean().default(false),
       })
-      .default({ stripe: true, razorpay: false, cashOnDelivery: false }),
+      .default({
+        stripe: true,
+        razorpay: false,
+        phonepe: false,
+        cashOnDelivery: false,
+      }),
     discounts: TenantDiscountsSchema.default([]),
   })
   .superRefine((settings, context) => {
@@ -371,7 +384,12 @@ export function createDefaultTenantStoreSettings(
     },
     shipping: { flatRate: 0 },
     tax: { rateBasisPoints: 0, jurisdictions: [] },
-    payments: { stripe: true, razorpay: false, cashOnDelivery: false },
+    payments: {
+      stripe: true,
+      razorpay: false,
+      phonepe: false,
+      cashOnDelivery: false,
+    },
     discounts: [],
   };
 }
