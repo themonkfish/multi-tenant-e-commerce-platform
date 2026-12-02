@@ -308,6 +308,76 @@ export class FilePlatformStore implements PlatformStore {
     return state.superAdmins.find((admin) => admin.id === id) ?? null;
   }
 
+  async listSuperAdmins(): Promise<SuperAdminRecord[]> {
+    const state = await this.readState();
+    return state.superAdmins
+      .map((admin) => SuperAdminSchema.parse(admin))
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  }
+
+  async createSuperAdminAccount(input: {
+    superAdmin: SuperAdminRecord;
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord> {
+    const superAdmin = SuperAdminSchema.parse(input.superAdmin);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      if (
+        state.superAdmins.some(
+          (admin) =>
+            admin.email.toLowerCase() === superAdmin.email.toLowerCase(),
+        )
+      ) {
+        throw new Error("A Super Admin account with this email already exists");
+      }
+      state.superAdmins.push(superAdmin);
+      state.auditEvents.push(input.auditEvent);
+      await this.writeState(state);
+      return superAdmin;
+    });
+  }
+
+  async resetSuperAdminAccount(input: {
+    id: string;
+    passwordHash: string;
+    totpSecretCiphertext: string;
+    recoveryCodeHashes: string[];
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord | null> {
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const admin = state.superAdmins.find(
+        (candidate) => candidate.id === input.id,
+      );
+      if (!admin) return null;
+      admin.passwordHash = input.passwordHash;
+      admin.totpSecretCiphertext = input.totpSecretCiphertext;
+      admin.recoveryCodeHashes = input.recoveryCodeHashes;
+      state.auditEvents.push(input.auditEvent);
+      await this.writeState(state);
+      return SuperAdminSchema.parse(admin);
+    });
+  }
+
+  async deleteSuperAdminAccount(
+    id: string,
+    auditEvent: AuditEvent,
+  ): Promise<"deleted" | "not_found" | "last_account"> {
+    return this.withLock(async () => {
+      const state = await this.readState();
+      if (!state.superAdmins.some((admin) => admin.id === id)) {
+        return "not_found";
+      }
+      if (state.superAdmins.length <= 1) {
+        return "last_account";
+      }
+      state.superAdmins = state.superAdmins.filter((admin) => admin.id !== id);
+      state.auditEvents.push(auditEvent);
+      await this.writeState(state);
+      return "deleted";
+    });
+  }
+
   async consumeRecoveryCode(
     adminId: string,
     codeHash: string,

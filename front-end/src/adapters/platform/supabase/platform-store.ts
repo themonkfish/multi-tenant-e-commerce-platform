@@ -193,6 +193,104 @@ export class SupabasePlatformStore implements PlatformStore {
     return data ? fromAdminRow(data) : null;
   }
 
+  async listSuperAdmins(): Promise<SuperAdminRecord[]> {
+    const { data, error } = await this.client
+      .from("platform_super_admins")
+      .select("*")
+      .order("created_at", { ascending: true });
+    if (error) {
+      throw new Error(`Could not list Super Admin accounts: ${error.message}`);
+    }
+    return (data ?? []).map((admin) => fromAdminRow(admin));
+  }
+
+  async createSuperAdminAccount(input: {
+    superAdmin: SuperAdminRecord;
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord> {
+    const { data, error } = await this.client.rpc(
+      "create_platform_super_admin",
+      {
+        p_admin_id: input.superAdmin.id,
+        p_admin_email: input.superAdmin.email.toLowerCase(),
+        p_password_hash: input.superAdmin.passwordHash,
+        p_totp_secret_ciphertext: input.superAdmin.totpSecretCiphertext,
+        p_recovery_code_hashes: input.superAdmin.recoveryCodeHashes,
+        p_created_at: input.superAdmin.createdAt,
+        p_audit_id: input.auditEvent.id,
+        p_audit_actor_id: input.auditEvent.actorId,
+        p_audit_action: input.auditEvent.action,
+        p_audit_resource_type: input.auditEvent.resourceType,
+        p_audit_resource_id: input.auditEvent.resourceId ?? null,
+        p_audit_created_at: input.auditEvent.createdAt,
+      },
+    );
+    if (error) {
+      throw new Error(`Could not create Super Admin account: ${error.message}`);
+    }
+    if (!data) {
+      throw new Error("A Super Admin account with this email already exists");
+    }
+    const admin = await this.getSuperAdminById(input.superAdmin.id);
+    if (!admin) {
+      throw new Error("Created Super Admin account could not be loaded");
+    }
+    return admin;
+  }
+
+  async resetSuperAdminAccount(input: {
+    id: string;
+    passwordHash: string;
+    totpSecretCiphertext: string;
+    recoveryCodeHashes: string[];
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord | null> {
+    const { data, error } = await this.client.rpc(
+      "reset_platform_super_admin_account",
+      {
+        p_admin_id: input.id,
+        p_password_hash: input.passwordHash,
+        p_totp_secret_ciphertext: input.totpSecretCiphertext,
+        p_recovery_code_hashes: input.recoveryCodeHashes,
+        p_audit_id: input.auditEvent.id,
+        p_audit_actor_id: input.auditEvent.actorId,
+        p_audit_action: input.auditEvent.action,
+        p_audit_resource_type: input.auditEvent.resourceType,
+        p_audit_resource_id: input.auditEvent.resourceId ?? null,
+        p_audit_created_at: input.auditEvent.createdAt,
+      },
+    );
+    if (error) {
+      throw new Error(`Could not reset Super Admin account: ${error.message}`);
+    }
+    return data ? this.getSuperAdminById(input.id) : null;
+  }
+
+  async deleteSuperAdminAccount(
+    id: string,
+    auditEvent: AuditEvent,
+  ): Promise<"deleted" | "not_found" | "last_account"> {
+    const { data, error } = await this.client.rpc(
+      "delete_platform_super_admin",
+      {
+        p_admin_id: id,
+        p_audit_id: auditEvent.id,
+        p_audit_actor_id: auditEvent.actorId,
+        p_audit_action: auditEvent.action,
+        p_audit_resource_type: auditEvent.resourceType,
+        p_audit_resource_id: auditEvent.resourceId ?? null,
+        p_audit_created_at: auditEvent.createdAt,
+      },
+    );
+    if (error) {
+      throw new Error(`Could not delete Super Admin account: ${error.message}`);
+    }
+    if (data === "deleted" || data === "not_found" || data === "last_account") {
+      return data;
+    }
+    return "not_found";
+  }
+
   async consumeRecoveryCode(
     adminId: string,
     codeHash: string,

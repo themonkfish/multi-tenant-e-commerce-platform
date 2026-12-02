@@ -91,6 +91,22 @@ export interface PlatformStore
   createInitialSuperAdmin(input: BootstrapInput): Promise<void>;
   getSuperAdminByEmail(email: string): Promise<SuperAdminRecord | null>;
   getSuperAdminById(id: string): Promise<SuperAdminRecord | null>;
+  listSuperAdmins(): Promise<SuperAdminRecord[]>;
+  createSuperAdminAccount(input: {
+    superAdmin: SuperAdminRecord;
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord>;
+  resetSuperAdminAccount(input: {
+    id: string;
+    passwordHash: string;
+    totpSecretCiphertext: string;
+    recoveryCodeHashes: string[];
+    auditEvent: AuditEvent;
+  }): Promise<SuperAdminRecord | null>;
+  deleteSuperAdminAccount(
+    id: string,
+    auditEvent: AuditEvent,
+  ): Promise<"deleted" | "not_found" | "last_account">;
   consumeRecoveryCode(adminId: string, codeHash: string): Promise<boolean>;
   completeBootstrap(input: {
     setupTokenHash: string;

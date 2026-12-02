@@ -657,6 +657,50 @@ export type PlatformDatabase = {
     };
     Views: Record<string, never>;
     Functions: {
+      create_platform_super_admin: {
+        Args: {
+          p_admin_id: string;
+          p_admin_email: string;
+          p_password_hash: string;
+          p_totp_secret_ciphertext: string;
+          p_recovery_code_hashes: string[];
+          p_created_at: string;
+          p_audit_id: string;
+          p_audit_actor_id: string;
+          p_audit_action: string;
+          p_audit_resource_type: string;
+          p_audit_resource_id: string | null;
+          p_audit_created_at: string;
+        };
+        Returns: boolean;
+      };
+      reset_platform_super_admin_account: {
+        Args: {
+          p_admin_id: string;
+          p_password_hash: string;
+          p_totp_secret_ciphertext: string;
+          p_recovery_code_hashes: string[];
+          p_audit_id: string;
+          p_audit_actor_id: string;
+          p_audit_action: string;
+          p_audit_resource_type: string;
+          p_audit_resource_id: string | null;
+          p_audit_created_at: string;
+        };
+        Returns: boolean;
+      };
+      delete_platform_super_admin: {
+        Args: {
+          p_admin_id: string;
+          p_audit_id: string;
+          p_audit_actor_id: string;
+          p_audit_action: string;
+          p_audit_resource_type: string;
+          p_audit_resource_id: string | null;
+          p_audit_created_at: string;
+        };
+        Returns: "deleted" | "not_found" | "last_account";
+      };
       claim_platform_bootstrap: {
         Args: {
           p_setup_token_hash: string;

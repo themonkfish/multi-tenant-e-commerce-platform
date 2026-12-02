@@ -9,6 +9,7 @@ import { PlatformAnalyticsSummary } from "@/features/auth/platform-analytics-sum
 import { PlatformDomainInventory } from "@/features/auth/platform-domain-inventory";
 import { PlatformBillingSummary } from "@/features/auth/platform-billing-summary";
 import { PlatformRoleMatrix } from "@/features/auth/platform-role-matrix";
+import { SuperAdminAccountManagement } from "@/features/auth/super-admin-account-management";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getSuperAdminSession } from "@/lib/server/session";
 
@@ -38,6 +39,7 @@ export default async function SuperAdminDashboardPage({
     hosts.map((host) => store.listTenantsForHost(host.id)),
   );
   const tenants = tenantsByHost.flat();
+  const superAdmins = await store.listSuperAdmins();
   const tenantOrders = await Promise.all(
     tenants.map((tenant) => store.listTenantOrders(tenant.id)),
   );
@@ -104,6 +106,17 @@ export default async function SuperAdminDashboardPage({
       </section>
       <section className="border-t border-slate-200 py-10">
         <PlatformRoleMatrix />
+      </section>
+      <section className="border-t border-slate-200 py-10">
+        <SuperAdminAccountManagement
+          initialAccounts={superAdmins.map((admin) => ({
+            id: admin.id,
+            email: admin.email,
+            recoveryCodeCount: admin.recoveryCodeHashes.length,
+            createdAt: admin.createdAt,
+          }))}
+          currentAccountId={session.userId}
+        />
       </section>
     </main>
   );
