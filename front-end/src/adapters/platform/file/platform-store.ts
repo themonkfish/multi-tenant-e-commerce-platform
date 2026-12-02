@@ -1,13 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import {
-  copyFile,
-  mkdir,
-  open,
-  readFile,
-  rename,
-  unlink,
-} from "node:fs/promises";
+import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
 import type { AccessScope } from "@/core/tenancy/scope";
@@ -2534,9 +2527,20 @@ export class FilePlatformStore implements PlatformStore {
       await rename(temporaryPath, this.filePath);
     } catch (error) {
       if (process.platform !== "win32") throw error;
+      const backupPath = `${this.filePath}.${randomUUID()}.bak`;
       try {
-        await copyFile(temporaryPath, this.filePath);
-        await unlink(temporaryPath).catch((cleanupError: unknown) => {
+        await rename(this.filePath, backupPath).catch(
+          (backupError: unknown) => {
+            if (!hasErrorCode(backupError, "ENOENT")) throw backupError;
+          },
+        );
+        await rename(temporaryPath, this.filePath).catch(
+          async (restoreError: unknown) => {
+            await rename(backupPath, this.filePath).catch(() => undefined);
+            throw restoreError;
+          },
+        );
+        await unlink(backupPath).catch((cleanupError: unknown) => {
           if (!hasErrorCode(cleanupError, "ENOENT")) {
             throw cleanupError;
           }

@@ -721,6 +721,9 @@ Status snapshot as of 2026-11-23:
       atomic replacement under checkout sync writes.
       Playwright coverage now verifies offline cart connectivity messaging and
       the empty-cart checkout boundary.
+      Demo payment success/failure, COD checkout, COD cancellation, and
+      account-history flows now have browser coverage through the local E2E
+      fixture.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host and Super Admin custom-domain normalization now rejects IP addresses,
