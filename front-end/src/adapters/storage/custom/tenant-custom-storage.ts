@@ -76,12 +76,24 @@ export class TenantCustomStorageAdapter implements StoragePort {
         ? body.key
         : key;
     assertTenantStorageKey(this.tenantId, storedKey);
+    let publicUrl = this.getPublicUrl(storedKey);
+    if (typeof body?.url === "string") {
+      try {
+        const parsedUrl = new URL(body.url);
+        if (
+          parsedUrl.protocol === "https:" &&
+          !parsedUrl.username &&
+          !parsedUrl.password &&
+          !parsedUrl.search &&
+          !parsedUrl.hash
+        ) {
+          publicUrl = parsedUrl.toString();
+        }
+      } catch {}
+    }
     return {
       key: storedKey,
-      url:
-        typeof body?.url === "string"
-          ? body.url
-          : this.getPublicUrl(storedKey),
+      url: publicUrl,
       contentType: meta.contentType,
       size: bytes.byteLength,
     };

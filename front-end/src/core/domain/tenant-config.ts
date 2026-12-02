@@ -2,6 +2,11 @@ import { z } from "zod";
 
 const SecretRefSchema = z.string().min(1);
 
+const HttpsStorageUrlSchema = z.url({ protocol: /^https$/ }).refine((value) => {
+  const url = new URL(value);
+  return !url.username && !url.password && !url.search && !url.hash;
+});
+
 function isTenantSupabaseProjectUrl(value: string): boolean {
   const url = new URL(value);
   return (
@@ -224,16 +229,11 @@ export const StorageProviderConfigSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("custom"),
-    uploadUrl: z.url(),
+    uploadUrl: HttpsStorageUrlSchema,
     credentialsRef: SecretRefSchema,
-    publicBaseUrl: z.url().optional(),
+    publicBaseUrl: HttpsStorageUrlSchema.optional(),
   }),
 ]);
-
-const HttpsStorageUrlSchema = z.url({ protocol: /^https$/ }).refine((value) => {
-  const url = new URL(value);
-  return !url.username && !url.password && !url.search && !url.hash;
-});
 
 const S3BucketNameSchema = z
   .string()
@@ -324,9 +324,9 @@ export const TenantStorageProviderConfigSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("custom"),
-    uploadUrl: z.url(),
+    uploadUrl: HttpsStorageUrlSchema,
     credentialsRef: SecretRefSchema,
-    publicBaseUrl: z.url().optional(),
+    publicBaseUrl: HttpsStorageUrlSchema.optional(),
   }),
 ]);
 

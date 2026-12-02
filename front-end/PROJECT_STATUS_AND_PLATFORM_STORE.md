@@ -7,7 +7,7 @@ automatically implemented just because they are listed there.
 
 ## Current status
 
-Status snapshot as of 2026-11-23:
+Status snapshot as of 2026-12-02:
 
 - The frontend platform bootstrap, Super Admin onboarding, host/tenant
   lifecycle management, scoped portal auth flows, and tenant-scoped cache
@@ -21,6 +21,12 @@ Status snapshot as of 2026-11-23:
 - The file-store developer path is fully usable locally; the Supabase platform
   store is the supported production path once the required migration set is
   applied.
+- Platform host limits now reject values below current tenant or custom-domain
+  usage in the API, file store, and Supabase migration guard.
+- OAuth storage callbacks for Google Drive, Dropbox, and OneDrive require live
+  Tenant Owner write permission before exchanging authorization codes.
+- Vercel domain attach, status, and removal helpers reject malformed and IP
+  domain inputs before provider API calls.
 - REST, Supabase, and MongoDB Atlas tenant catalog adapters, owner connection
   setup, schema initialization/version checks, and authenticated tenant product
   APIs are implemented with tenant-scoped server-side checks.
@@ -31,6 +37,9 @@ Status snapshot as of 2026-11-23:
   provider-neutral HTTPS/TLS readiness checks are available. Domain attachment
   at the hosting provider, registrar automation, and the full commerce runtime
   remain future work.
+- Resend is the selected production email provider. Password-reset delivery
+  supports Inngest retries and direct Resend fallback; customer identities remain
+  isolated per tenant across registration, login, reset, session, and deletion.
 - Tenant catalog APIs route through configured REST, Supabase, or MongoDB Atlas
   providers; order APIs continue through the REST backend. Platform-level live
   Stripe keys are supported in production, while tenant-specific Stripe Connect
@@ -659,6 +668,8 @@ Status snapshot as of 2026-11-23:
       tests cover signed-state authorization and tenant isolation.
       Google Drive, Dropbox, and OneDrive OAuth callbacks now require live
       tenant-owner write permission before exchanging authorization codes.
+      Custom storage provider URLs are HTTPS-only and custom upload responses
+      cannot override tenant-scoped keys or expose unsafe public URLs.
       Dropbox OAuth authorization, encrypted refresh/access-token storage,
       tenant-scoped folder configuration, server-proxy upload, deletion,
       health-check support, and signed-state callback tests are implemented.
