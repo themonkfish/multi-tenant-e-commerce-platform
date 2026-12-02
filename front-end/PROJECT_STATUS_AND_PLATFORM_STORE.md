@@ -764,6 +764,8 @@ Status snapshot as of 2026-12-02:
       malformed labels, missing TLDs, and unparsable domains. Domain create,
       verify, readiness, claim cancellation, removal, limits, and route tests
       share the normalized domain lifecycle.
+      Verified-domain removal now proves provider removal succeeded before
+      platform state is cleared, and provider failures leave domain routing intact.
 - [ ] Later growth work: expanded staff roles, webhooks, offline commerce
       behavior, and theming tools.
       Tenant Staff updates now accept the complete supported permission set,
