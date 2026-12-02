@@ -1,11 +1,16 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { getPlatformStore, getSecretVault, createTenantOrderAdapter } =
-  vi.hoisted(() => ({
+const {
+  getPlatformStore,
+  getSecretVault,
+  createTenantOrderAdapter,
+  syncCustomerOrderToTenant,
+} = vi.hoisted(() => ({
     getPlatformStore: vi.fn(),
     getSecretVault: vi.fn(),
     createTenantOrderAdapter: vi.fn(),
+    syncCustomerOrderToTenant: vi.fn(),
   }));
 
 vi.mock("@/lib/server/platform", () => ({ getPlatformStore, getSecretVault }));
@@ -13,7 +18,7 @@ vi.mock("@/adapters/data/rest/tenant-catalog", () => ({
   createTenantCatalogAdapter: vi.fn(),
 }));
 vi.mock("@/lib/server/customer-order-sync", () => ({
-  syncCustomerOrderToTenant: vi.fn(),
+  syncCustomerOrderToTenant,
 }));
 vi.mock("@/adapters/data/rest/tenant-orders", () => ({
   createTenantOrderAdapter,
@@ -192,6 +197,64 @@ describe("POST /api/webhooks/razorpay", () => {
     expect(await response.json()).toEqual(
       expect.objectContaining({ received: true }),
     );
+  });
+
+  it("replays a paid event without duplicate cleanup or audit writes", async () => {
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", webhookSecret);
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_test");
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId,
+      status: "Confirmed",
+      total: 10000,
+      currency: "INR",
+      items: [],
+      paymentMethod: "razorpay",
+      paymentStatus: "paid",
+      paymentAttempt: 1,
+      paymentSessionId: "order_R123",
+      paymentIntentId: "pay_R123",
+      backendSyncStatus: "failed",
+    };
+    syncCustomerOrderToTenant.mockResolvedValue({
+      ...order,
+      backendSyncStatus: "synced",
+    });
+    const store = {
+      getCustomerOrder: vi.fn().mockResolvedValue(order),
+      updateCustomerOrderPayment: vi.fn().mockResolvedValue(order),
+      listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
+      listTenantsForHost: vi.fn().mockResolvedValue([
+        { id: tenantId, hostId },
+      ]),
+      commitDiscountRedemption: vi.fn(),
+      appendAuditEvent: vi.fn(),
+    };
+    getPlatformStore.mockReturnValue(store);
+
+    const response = await POST(
+      request({
+        event: "payment.captured",
+        payload: {
+          payment: {
+            entity: {
+              id: "pay_R123",
+              order_id: "order_R123",
+              amount: 10000,
+              currency: "INR",
+              notes: { tenantId, customerId, orderId },
+            },
+          },
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(store.commitDiscountRedemption).not.toHaveBeenCalled();
+    expect(store.appendAuditEvent).not.toHaveBeenCalled();
+    expect(syncCustomerOrderToTenant).toHaveBeenCalled();
   });
 
   it("records partial refunds without cancelling or restoring inventory", async () => {

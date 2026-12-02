@@ -753,6 +753,8 @@ Status snapshot as of 2026-12-02:
       before reconciliation, and webhook notes reject test/live mode mismatches.
       Stripe Checkout retrieval and webhook verification now reject livemode and
       test/live metadata mismatches explicitly.
+      Razorpay paid-event replay now avoids duplicate inventory/discount commits
+      and audit writes while retaining Tenant order delivery retries.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host updates now reject lower tenant or custom-domain limits when they

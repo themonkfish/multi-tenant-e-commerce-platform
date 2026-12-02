@@ -391,6 +391,7 @@ export async function POST(request: Request) {
     );
   }
   let paidOrder: typeof order | null = null;
+  const paymentWasAlreadyPaid = order.paymentStatus === "paid";
   if (
     parsed.data.event === "payment.captured" ||
     parsed.data.event === "order.paid"
@@ -463,7 +464,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "tenant_not_found" }, { status: 404 });
   }
   if (paidOrder) {
-    if (paidOrder.items.some((item) => item.inventoryTracked)) {
+    if (
+      !paymentWasAlreadyPaid &&
+      paidOrder.items.some((item) => item.inventoryTracked)
+    ) {
       const catalog = await createTenantCatalogAdapter(
         parsedTenant.data,
         hostId,
@@ -472,7 +476,7 @@ export async function POST(request: Request) {
         `${paidOrder.id}-${paidOrder.paymentAttempt}`,
       );
     }
-    if (paidOrder.discountCode) {
+    if (!paymentWasAlreadyPaid && paidOrder.discountCode) {
       await store.commitDiscountRedemption(parsedTenant.data, paidOrder.id);
     }
     if (paidOrder.backendSyncStatus !== "synced") {
@@ -497,15 +501,17 @@ export async function POST(request: Request) {
       }
     }
   }
-  await store.appendAuditEvent({
-    id: randomUUID(),
-    actorId: "razorpay-webhook",
-    scope: { kind: "tenant", id: parsedTenant.data, hostId },
-    action: "tenant.order.payment_razorpay",
-    resourceType: "customer_order",
-    resourceId: orderId,
-    createdAt: new Date().toISOString(),
-  });
+  if (!paymentWasAlreadyPaid) {
+    await store.appendAuditEvent({
+      id: randomUUID(),
+      actorId: "razorpay-webhook",
+      scope: { kind: "tenant", id: parsedTenant.data, hostId },
+      action: "tenant.order.payment_razorpay",
+      resourceType: "customer_order",
+      resourceId: orderId,
+      createdAt: new Date().toISOString(),
+    });
+  }
   logger.info("razorpay.webhook.processed", {
     orderId,
     event: parsed.data.event,
