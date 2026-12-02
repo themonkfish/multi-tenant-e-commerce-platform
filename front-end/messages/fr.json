@@ -307,7 +307,7 @@
     "logoUrlPlaceholder": "https://cdn.example.com/logo.png",
     "storeDescription": "Description de la boutique",
     "cmsPages": "Pages CMS (JSON)",
-    "cmsPagesHelp": "Tableau de pages publiées ou brouillons : [{\"slug\":\"a-propos\",\"title\":\"À propos\",\"content\":\"Histoire de la boutique\",\"published\":true}]",
+    "cmsPagesHelp": "Tableau d’objets de pages publiées ou brouillons avec les champs slug, title, content et published.",
     "invalidCmsPages": "Les pages CMS doivent être au format JSON valide.",
     "primaryColor": "Couleur principale",
     "accentColor": "Couleur d’accentuation",

@@ -716,6 +716,8 @@ Status snapshot as of 2026-11-23:
       reservations/discounts when provider session creation fails.
       Outgoing webhook emission is now best-effort and cannot invalidate or
       regress an authoritative checkout/order creation result.
+      Playwright coverage now verifies offline cart connectivity messaging and
+      the empty-cart checkout boundary.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Host and Super Admin custom-domain normalization now rejects IP addresses,

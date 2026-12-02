@@ -166,7 +166,9 @@ test("tenant orders are permission-scoped, isolated, and reflected in customer h
   const customerOrder = customerPage
     .locator("article")
     .filter({ hasText: tenantOrderId });
-  await expect(customerOrder.getByText("Shipped")).toBeVisible();
+  await expect(
+    customerOrder.getByText("Shipped", { exact: true }).first(),
+  ).toBeVisible();
   await expect(customerPage.getByText(otherTenantOrderId)).toHaveCount(0);
   await customerContext.close();
 });

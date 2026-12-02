@@ -306,7 +306,7 @@
     "logoUrlPlaceholder": "https://cdn.example.com/logo.png",
     "storeDescription": "Store description",
     "cmsPages": "CMS pages (JSON)",
-    "cmsPagesHelp": "Array of published or draft pages: [{\"slug\":\"about\",\"title\":\"About\",\"content\":\"Store story\",\"published\":true}]",
+    "cmsPagesHelp": "Array of published or draft page objects with slug, title, content, and published fields.",
     "invalidCmsPages": "CMS pages must be valid JSON.",
     "primaryColor": "Primary color",
     "accentColor": "Accent color",

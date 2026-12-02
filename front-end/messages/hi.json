@@ -307,7 +307,7 @@
     "logoUrlPlaceholder": "https://cdn.example.com/logo.png",
     "storeDescription": "स्टोर का विवरण",
     "cmsPages": "CMS पेज (JSON)",
-    "cmsPagesHelp": "प्रकाशित या ड्राफ़्ट पेजों की सरणी: [{\"slug\":\"about\",\"title\":\"हमारे बारे में\",\"content\":\"स्टोर की कहानी\",\"published\":true}]",
+    "cmsPagesHelp": "slug, title, content और published फ़ील्ड वाले प्रकाशित या ड्राफ़्ट पेज ऑब्जेक्ट की सरणी.",
     "invalidCmsPages": "CMS पेज मान्य JSON होने चाहिए।",
     "primaryColor": "मुख्य रंग",
     "accentColor": "एक्सेंट रंग",
