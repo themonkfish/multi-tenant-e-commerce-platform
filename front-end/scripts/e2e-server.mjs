@@ -21,6 +21,7 @@ const apiKeys = {
 };
 const passwords = {
   owner: "E2ETenantOwner-2026!",
+  hostStaff: "E2EHostStaff-2026!",
   staff: "E2EOrderStaff-2026!",
   readOnly: "E2EReadOnlyStaff-2026!",
   otherStaff: "E2EOtherTenantStaff-2026!",
@@ -31,6 +32,7 @@ const ids = {
   tenant: "11111111-1111-4111-8111-111111111111",
   otherTenant: "22222222-2222-4222-8222-222222222222",
   owner: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+  hostStaff: "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
   staff: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
   readOnlyStaff: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
   otherStaff: "bbbbbbbb-bbbb-4bbb-8bbb-000000000001",
@@ -66,13 +68,20 @@ const secretRefs = {
 };
 const passwordHashes = await Promise.all([
   hash(passwords.owner),
+  hash(passwords.hostStaff),
   hash(passwords.staff),
   hash(passwords.readOnly),
   hash(passwords.otherStaff),
   hash(passwords.customer),
 ]);
-const [ownerHash, staffHash, readOnlyHash, otherStaffHash, customerHash] =
-  passwordHashes;
+const [
+  ownerHash,
+  hostStaffHash,
+  staffHash,
+  readOnlyHash,
+  otherStaffHash,
+  customerHash,
+] = passwordHashes;
 const tenantSettings = (name) => ({
   branding: {
     name,
@@ -120,6 +129,17 @@ const state = {
   ],
   hostOwnerInvites: [],
   hostOwners: [],
+  hostStaff: [
+    {
+      id: ids.hostStaff,
+      hostId: ids.host,
+      email: "staff@host.e2e.test",
+      passwordHash: hostStaffHash,
+      permissions: ["tenant:read", "tenant:write"],
+      active: true,
+      createdAt,
+    },
+  ],
   tenantOwnerInvites: [],
   tenantOwners: [
     {

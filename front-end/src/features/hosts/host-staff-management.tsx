@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 
 type HostStaffAccount = {
   id: string;
@@ -15,6 +16,7 @@ export function HostStaffManagement({
 }: {
   initialStaff: HostStaffAccount[];
 }) {
+  const t = useTranslations("HostStaff");
   const [staff, setStaff] = useState(initialStaff);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -137,14 +139,12 @@ export function HostStaffManagement({
   return (
     <section className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
       <div>
-        <h2 className="text-xl font-semibold">Host Staff accounts</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Assign tenant management permissions within this host scope.
-        </p>
+        <h2 className="text-xl font-semibold">{t("title")}</h2>
+        <p className="mt-1 text-sm text-slate-600">{t("description")}</p>
       </div>
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={submitCreate}>
         <label className="space-y-1 text-sm font-medium">
-          Email
+          {t("email")}
           <input
             className="w-full rounded-md border px-3 py-2"
             name="email"
@@ -153,7 +153,7 @@ export function HostStaffManagement({
           />
         </label>
         <label className="space-y-1 text-sm font-medium">
-          Initial password
+          {t("initialPassword")}
           <input
             className="w-full rounded-md border px-3 py-2"
             name="password"
@@ -163,11 +163,11 @@ export function HostStaffManagement({
           />
         </label>
         <fieldset className="flex flex-wrap gap-4 text-sm sm:col-span-2">
-          <legend className="mb-2 font-medium">Permissions</legend>
+          <legend className="mb-2 font-medium">{t("permissions")}</legend>
           {[
-            ["tenant:read", "Read tenants"],
-            ["tenant:write", "Manage tenants"],
-            ["reports:read", "Read reports"],
+            ["tenant:read", t("readTenants")],
+            ["tenant:write", t("manageTenants")],
+            ["reports:read", t("readReports")],
           ].map(([permission, label]) => (
             <label className="flex items-center gap-2" key={permission}>
               <input type="checkbox" name="permissions" value={permission} />
@@ -180,7 +180,7 @@ export function HostStaffManagement({
           disabled={busy}
           type="submit"
         >
-          Create Host Staff
+          {t("create")}
         </button>
       </form>
       {error && (
@@ -198,7 +198,7 @@ export function HostStaffManagement({
           <li className="p-4" key={account.id}>
             <p className="font-medium">{account.email}</p>
             <p className="text-xs text-slate-500">
-              {account.active ? "Active" : "Disabled"} ·{" "}
+              {account.active ? t("active") : t("disabled")} ·{" "}
               {account.permissions.join(", ")}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -210,7 +210,7 @@ export function HostStaffManagement({
                   void updateStaff(account.id, { active: !account.active })
                 }
               >
-                {account.active ? "Disable" : "Reactivate"}
+                {account.active ? t("disable") : t("reactivate")}
               </button>
               <button
                 className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700"
@@ -218,7 +218,7 @@ export function HostStaffManagement({
                 type="button"
                 onClick={() => void deleteStaff(account.id)}
               >
-                Delete
+                {t("delete")}
               </button>
             </div>
           </li>

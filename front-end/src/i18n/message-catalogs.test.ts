@@ -10,6 +10,7 @@ const localizedMessages = {
 };
 
 const namespaces = [
+  "HostStaff",
   "SuperAdminAccounts",
   "Pwa",
   "CustomerAuth",

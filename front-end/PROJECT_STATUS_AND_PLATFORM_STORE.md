@@ -757,6 +757,9 @@ Status snapshot as of 2026-11-23:
       Host Staff accounts now use host-scoped live sessions, tenant read/write
       permissions, password/reset/status/delete operations, and audited account
       management. Supabase migration `0038_host_staff_accounts.sql` is required.
+      Host Staff login and portal access are now covered by Playwright against
+      isolated host/domain fixtures; locale catalogs and migration validation
+      cover the account-management surface.
 - [x] Tenant order reporting: the Tenant Owner portal shows tenant-scoped order
       volume, gross sales excluding cancelled orders, paid and COD due counts,
       refund/cancellation counts, and shipped/delivered fulfillment counts.
