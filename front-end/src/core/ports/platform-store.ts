@@ -7,6 +7,7 @@ import type {
 import type {
   HostOwner,
   HostOwnerInvite,
+  HostStaff,
   TenantOwner,
   TenantOwnerInvite,
   TenantDomainClaim,
@@ -153,6 +154,29 @@ export interface PlatformStore
   }): Promise<HostOwner | null>;
   getHostOwnerByEmail(email: string): Promise<HostOwner | null>;
   getHostOwnerById(id: string): Promise<HostOwner | null>;
+  listHostStaff(hostId: string): Promise<HostStaff[]>;
+  createHostStaff(input: {
+    id: string;
+    hostId: string;
+    email: string;
+    passwordHash: string;
+    permissions: HostStaff["permissions"];
+    active: boolean;
+    createdAt: string;
+  }): Promise<HostStaff>;
+  getHostStaffForHost(
+    staffId: string,
+    hostId: string,
+  ): Promise<HostStaff | null>;
+  getHostStaffByEmail(hostId: string, email: string): Promise<HostStaff | null>;
+  updateHostStaff(input: {
+    staffId: string;
+    hostId: string;
+    active?: boolean;
+    passwordHash?: string;
+    permissions?: HostStaff["permissions"];
+  }): Promise<HostStaff | null>;
+  deleteHostStaff(staffId: string, hostId: string): Promise<boolean>;
   createTenantOwnerInvite(
     invite: TenantOwnerInvite,
     auditEvent: AuditEvent,

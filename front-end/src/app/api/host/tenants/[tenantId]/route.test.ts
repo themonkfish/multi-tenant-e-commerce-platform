@@ -5,7 +5,9 @@ const { getHostOwnerSession, getPlatformStore } = vi.hoisted(() => ({
   getPlatformStore: vi.fn(),
 }));
 
-vi.mock("@/lib/server/session", () => ({ getHostOwnerSession }));
+vi.mock("@/lib/server/session", () => ({
+  getHostPortalSession: getHostOwnerSession,
+}));
 vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
 
 import { DELETE, PATCH } from "./route";

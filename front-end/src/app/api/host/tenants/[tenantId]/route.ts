@@ -8,7 +8,7 @@ import {
 import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore } from "@/lib/server/platform";
-import { getHostOwnerSession } from "@/lib/server/session";
+import { getHostPortalSession } from "@/lib/server/session";
 
 const UpdateTenantSchema = z.object({ status: TenantStatusSchema });
 
@@ -17,7 +17,7 @@ type TenantRouteProps = {
 };
 
 export async function PATCH(request: Request, { params }: TenantRouteProps) {
-  const session = await getHostOwnerSession();
+  const session = await getHostPortalSession();
   if (!session || session.scope.kind !== "host") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
@@ -122,7 +122,7 @@ export async function PATCH(request: Request, { params }: TenantRouteProps) {
 }
 
 export async function DELETE(request: Request, { params }: TenantRouteProps) {
-  const session = await getHostOwnerSession();
+  const session = await getHostPortalSession();
   if (!session || session.scope.kind !== "host") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }

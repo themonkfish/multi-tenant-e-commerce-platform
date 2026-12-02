@@ -14,6 +14,7 @@ import {
   TenantDomainClaimSchema,
   TenantRecordSchema,
   TenantStoreSettingsSchema,
+  HostStaffSchema,
   TenantWebhookConfigSchema,
   TenantWebhookDeliverySchema,
   createDefaultTenantStoreSettings,
@@ -27,6 +28,7 @@ import {
   type TenantWebhookConfig,
   type TenantWebhookDelivery,
   type TenantStatus,
+  type HostStaff,
   type UpdateTenantInput,
 } from "@/core/domain/host-portal";
 import {
@@ -744,6 +746,178 @@ export class SupabasePlatformStore implements PlatformStore {
           createdAt: data.created_at,
         })
       : null;
+  }
+
+  async listHostStaff(hostId: string): Promise<HostStaff[]> {
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .select("*")
+      .eq("host_id", hostId)
+      .order("created_at", { ascending: true });
+    if (error) {
+      throw new Error(`Could not list Host Staff accounts: ${error.message}`);
+    }
+    return (data ?? []).map((staff) =>
+      HostStaffSchema.parse({
+        id: staff.id,
+        hostId: staff.host_id,
+        email: staff.email,
+        passwordHash: staff.password_hash,
+        permissions: staff.permissions,
+        active: staff.active,
+        createdAt: staff.created_at,
+      }),
+    );
+  }
+
+  async createHostStaff(input: {
+    id: string;
+    hostId: string;
+    email: string;
+    passwordHash: string;
+    permissions: HostStaff["permissions"];
+    active: boolean;
+    createdAt: string;
+  }): Promise<HostStaff> {
+    const staff = HostStaffSchema.parse({
+      ...input,
+    });
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .insert({
+        id: staff.id,
+        host_id: staff.hostId,
+        email: staff.email.toLowerCase(),
+        password_hash: staff.passwordHash,
+        permissions: staff.permissions,
+        active: staff.active,
+        created_at: staff.createdAt,
+      })
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "23505") {
+        throw new Error("A Host Staff account already exists for this host");
+      }
+      throw new Error(`Could not create Host Staff account: ${error.message}`);
+    }
+    return HostStaffSchema.parse({
+      id: data.id,
+      hostId: data.host_id,
+      email: data.email,
+      passwordHash: data.password_hash,
+      permissions: data.permissions,
+      active: data.active,
+      createdAt: data.created_at,
+    });
+  }
+
+  async getHostStaffForHost(
+    staffId: string,
+    hostId: string,
+  ): Promise<HostStaff | null> {
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .select("*")
+      .eq("id", staffId)
+      .eq("host_id", hostId)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not load Host Staff account: ${error.message}`);
+    }
+    return data
+      ? HostStaffSchema.parse({
+          id: data.id,
+          hostId: data.host_id,
+          email: data.email,
+          passwordHash: data.password_hash,
+          permissions: data.permissions,
+          active: data.active,
+          createdAt: data.created_at,
+        })
+      : null;
+  }
+
+  async getHostStaffByEmail(
+    hostId: string,
+    email: string,
+  ): Promise<HostStaff | null> {
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .select("*")
+      .eq("host_id", hostId)
+      .eq("email", email.trim().toLowerCase())
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not load Host Staff account: ${error.message}`);
+    }
+    return data
+      ? HostStaffSchema.parse({
+          id: data.id,
+          hostId: data.host_id,
+          email: data.email,
+          passwordHash: data.password_hash,
+          permissions: data.permissions,
+          active: data.active,
+          createdAt: data.created_at,
+        })
+      : null;
+  }
+
+  async updateHostStaff(input: {
+    staffId: string;
+    hostId: string;
+    active?: boolean;
+    passwordHash?: string;
+    permissions?: HostStaff["permissions"];
+  }): Promise<HostStaff | null> {
+    const updates: {
+      active?: boolean;
+      password_hash?: string;
+      permissions?: string[];
+    } = {};
+    if (input.active !== undefined) updates.active = input.active;
+    if (input.passwordHash !== undefined) {
+      updates.password_hash = input.passwordHash;
+    }
+    if (input.permissions !== undefined) {
+      updates.permissions = input.permissions;
+    }
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .update(updates)
+      .eq("id", input.staffId)
+      .eq("host_id", input.hostId)
+      .select("*")
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not update Host Staff account: ${error.message}`);
+    }
+    return data
+      ? HostStaffSchema.parse({
+          id: data.id,
+          hostId: data.host_id,
+          email: data.email,
+          passwordHash: data.password_hash,
+          permissions: data.permissions,
+          active: data.active,
+          createdAt: data.created_at,
+        })
+      : null;
+  }
+
+  async deleteHostStaff(staffId: string, hostId: string): Promise<boolean> {
+    const { data, error } = await this.client
+      .from("platform_host_staff")
+      .delete()
+      .eq("id", staffId)
+      .eq("host_id", hostId)
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not delete Host Staff account: ${error.message}`);
+    }
+    return Boolean(data);
   }
 
   async createTenantOwnerInvite(

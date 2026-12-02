@@ -15,6 +15,7 @@ import {
   HostOwnerSchema,
   TenantOwnerInviteSchema,
   TenantOwnerSchema,
+  HostStaffSchema,
   TenantDomainClaimSchema,
   TenantRecordSchema,
   TenantStoreSettingsSchema,
@@ -32,6 +33,7 @@ import {
   type TenantWebhookDelivery,
   type UpdateTenantInput,
   type TenantStatus,
+  type HostStaff,
 } from "@/core/domain/host-portal";
 import {
   canTransitionTenantOrderStatus,
@@ -116,6 +118,7 @@ const FileStateSchema = z.object({
   hosts: z.array(HostConfigSchema).default([]),
   hostOwnerInvites: z.array(HostOwnerInviteSchema).default([]),
   hostOwners: z.array(HostOwnerSchema).default([]),
+  hostStaff: z.array(HostStaffSchema).default([]),
   tenantOwnerInvites: z.array(TenantOwnerInviteSchema).default([]),
   tenantOwners: z.array(TenantOwnerSchema).default([]),
   tenantStaff: z.array(TenantStaffSchema).default([]),
@@ -198,6 +201,7 @@ const EMPTY_STATE: FileState = {
   hosts: [],
   hostOwnerInvites: [],
   hostOwners: [],
+  hostStaff: [],
   tenantOwnerInvites: [],
   tenantOwners: [],
   tenantStaff: [],
@@ -756,6 +760,106 @@ export class FilePlatformStore implements PlatformStore {
       (candidate) => candidate.id === id,
     );
     return owner ?? null;
+  }
+
+  async listHostStaff(hostId: string): Promise<HostStaff[]> {
+    const state = await this.readState();
+    return state.hostStaff
+      .filter((staff) => staff.hostId === hostId)
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+  }
+
+  async createHostStaff(input: {
+    id: string;
+    hostId: string;
+    email: string;
+    passwordHash: string;
+    permissions: HostStaff["permissions"];
+    active: boolean;
+    createdAt: string;
+  }): Promise<HostStaff> {
+    const staff = HostStaffSchema.parse(input);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      if (
+        state.hostStaff.some(
+          (candidate) =>
+            candidate.hostId === input.hostId &&
+            candidate.email.toLowerCase() === staff.email.toLowerCase(),
+        )
+      ) {
+        throw new Error("A Host Staff account already exists for this host");
+      }
+      state.hostStaff.push(staff);
+      await this.writeState(state);
+      return staff;
+    });
+  }
+
+  async getHostStaffForHost(
+    staffId: string,
+    hostId: string,
+  ): Promise<HostStaff | null> {
+    const state = await this.readState();
+    return (
+      state.hostStaff.find(
+        (staff) => staff.id === staffId && staff.hostId === hostId,
+      ) ?? null
+    );
+  }
+
+  async getHostStaffByEmail(
+    hostId: string,
+    email: string,
+  ): Promise<HostStaff | null> {
+    const state = await this.readState();
+    return (
+      state.hostStaff.find(
+        (staff) =>
+          staff.hostId === hostId &&
+          staff.email.toLowerCase() === email.trim().toLowerCase(),
+      ) ?? null
+    );
+  }
+
+  async updateHostStaff(input: {
+    staffId: string;
+    hostId: string;
+    active?: boolean;
+    passwordHash?: string;
+    permissions?: HostStaff["permissions"];
+  }): Promise<HostStaff | null> {
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const staff = state.hostStaff.find(
+        (candidate) =>
+          candidate.id === input.staffId && candidate.hostId === input.hostId,
+      );
+      if (!staff) return null;
+      if (input.active !== undefined) staff.active = input.active;
+      if (input.passwordHash !== undefined) {
+        staff.passwordHash = input.passwordHash;
+      }
+      if (input.permissions !== undefined) {
+        staff.permissions = input.permissions;
+      }
+      const updated = HostStaffSchema.parse(staff);
+      await this.writeState(state);
+      return updated;
+    });
+  }
+
+  async deleteHostStaff(staffId: string, hostId: string): Promise<boolean> {
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const index = state.hostStaff.findIndex(
+        (staff) => staff.id === staffId && staff.hostId === hostId,
+      );
+      if (index === -1) return false;
+      state.hostStaff.splice(index, 1);
+      await this.writeState(state);
+      return true;
+    });
   }
 
   async createTenantOwnerInvite(

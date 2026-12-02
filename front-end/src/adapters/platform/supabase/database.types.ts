@@ -201,6 +201,32 @@ export type PlatformDatabase = {
         Update: never;
         Relationships: [];
       };
+      platform_host_staff: {
+        Row: {
+          id: string;
+          host_id: string;
+          email: string;
+          password_hash: string;
+          permissions: string[];
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          host_id: string;
+          email: string;
+          password_hash: string;
+          permissions: string[];
+          active?: boolean;
+          created_at: string;
+        };
+        Update: {
+          password_hash?: string;
+          permissions?: string[];
+          active?: boolean;
+        };
+        Relationships: [];
+      };
       platform_tenants: {
         Row: {
           id: string;

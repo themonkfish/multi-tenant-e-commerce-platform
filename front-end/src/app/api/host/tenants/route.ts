@@ -7,10 +7,10 @@ import {
 import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore } from "@/lib/server/platform";
-import { getHostOwnerSession } from "@/lib/server/session";
+import { getHostPortalSession } from "@/lib/server/session";
 
 export async function POST(request: Request) {
-  const session = await getHostOwnerSession();
+  const session = await getHostPortalSession();
   if (!session || session.scope.kind !== "host") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }

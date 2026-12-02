@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { HostLoginForm } from "@/features/host-auth/host-login-form";
-import { getHostOwnerSession } from "@/lib/server/session";
+import { getHostPortalSession } from "@/lib/server/session";
 
 type HostLoginPageProps = {
   params: Promise<{ locale: string }>;
@@ -12,7 +12,7 @@ export default async function HostLoginPage({ params }: HostLoginPageProps) {
   await connection();
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "HostAuth" });
-  if (await getHostOwnerSession()) {
+  if (await getHostPortalSession()) {
     redirect(`/${locale}/host`);
   }
 

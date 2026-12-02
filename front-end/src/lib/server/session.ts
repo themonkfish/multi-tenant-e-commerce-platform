@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { isScopeAllowedOnRequestDomain } from "@/core/tenancy/request-scope";
 import { TenantStaffSchema } from "@/core/domain/tenant-identities";
+import { HostStaffSchema } from "@/core/domain/host-portal";
 import {
   canAccessPermission,
   ROLE_PERMISSIONS,
@@ -16,6 +17,7 @@ import { getRequestDomainScope } from "./request-scope";
 const ISSUER = "multi-tenant-e-commerce-platform";
 const AUDIENCE = "super-admin";
 const HOST_OWNER_AUDIENCE = "host-owner";
+const HOST_STAFF_AUDIENCE = "host-staff";
 const TENANT_OWNER_AUDIENCE = "tenant-owner";
 const TENANT_STAFF_AUDIENCE = "tenant-staff";
 const CUSTOMER_AUDIENCE = "store-customer";
@@ -30,6 +32,12 @@ export function getHostOwnerCookieName(): string {
   return getServerEnv().NODE_ENV === "production"
     ? "__Host-host-owner"
     : "host-owner";
+}
+
+export function getHostStaffCookieName(): string {
+  return getServerEnv().NODE_ENV === "production"
+    ? "__Host-host-staff"
+    : "host-staff";
 }
 
 export function getTenantOwnerCookieName(): string {
@@ -85,6 +93,23 @@ export async function createHostOwnerSession(
     .setSubject(userId)
     .setIssuer(ISSUER)
     .setAudience(HOST_OWNER_AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime("30m")
+    .sign(getSessionKey());
+}
+
+export async function createHostStaffSession(
+  userId: string,
+  hostId: string,
+): Promise<string> {
+  return new SignJWT({
+    scope: { kind: "host", id: hostId },
+    role: "host_staff",
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(userId)
+    .setIssuer(ISSUER)
+    .setAudience(HOST_STAFF_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime("30m")
     .sign(getSessionKey());
@@ -256,6 +281,61 @@ export async function getHostOwnerSession(): Promise<Principal | null> {
     scope: claims.data.scope,
     permissions: [...ROLE_PERMISSIONS.host_owner],
   };
+}
+
+export async function getHostStaffSession(): Promise<Principal | null> {
+  const token = (await cookies()).get(getHostStaffCookieName())?.value;
+  if (!token) return null;
+  let payload: JWTPayload;
+  try {
+    ({ payload } = await jwtVerify(token, getSessionKey(), {
+      issuer: ISSUER,
+      audience: HOST_STAFF_AUDIENCE,
+      algorithms: ["HS256"],
+    }));
+  } catch {
+    return null;
+  }
+  const claims = z
+    .object({
+      sub: z.string().uuid(),
+      role: z.literal("host_staff"),
+      scope: z.object({
+        kind: z.literal("host"),
+        id: z.string().uuid(),
+      }),
+    })
+    .safeParse(payload);
+  if (!claims.success) return null;
+  if (
+    !isScopeAllowedOnRequestDomain(
+      await getRequestDomainScope(),
+      claims.data.scope,
+    )
+  ) {
+    return null;
+  }
+  const store = getPlatformStore();
+  const [staff, hosts] = await Promise.all([
+    store.getHostStaffForHost(claims.data.sub, claims.data.scope.id),
+    store.listHosts(),
+  ]);
+  const host = hosts.find((candidate) => candidate.id === claims.data.scope.id);
+  if (!staff || !staff.active || !host || host.status !== "active") {
+    return null;
+  }
+  const parsed = HostStaffSchema.safeParse(staff);
+  if (!parsed.success) return null;
+  return {
+    userId: parsed.data.id,
+    role: "host_staff",
+    scope: claims.data.scope,
+    permissions: parsed.data.permissions,
+  };
+}
+
+export async function getHostPortalSession(): Promise<Principal | null> {
+  return (await getHostOwnerSession()) ?? (await getHostStaffSession());
 }
 
 export async function getTenantOwnerSession(): Promise<Principal | null> {
@@ -502,6 +582,10 @@ export function hostOwnerCookieOptions() {
     path: "/",
     maxAge: 30 * 60,
   };
+}
+
+export function hostStaffCookieOptions() {
+  return hostOwnerCookieOptions();
 }
 
 export function tenantOwnerCookieOptions() {

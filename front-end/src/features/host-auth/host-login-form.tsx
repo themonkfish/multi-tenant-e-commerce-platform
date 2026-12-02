@@ -24,9 +24,24 @@ export function HostLoginForm() {
           password: form.get("password"),
         }),
       });
-      if (!response.ok) {
+      if (response.ok) {
+        router.push("/host");
+        router.refresh();
+        return;
+      }
+      const staffResponse = await fetch("/api/host/staff/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.get("email"),
+          password: form.get("password"),
+        }),
+      });
+      if (!staffResponse.ok) {
         setError(
-          response.status === 429 ? t("tooManyAttempts") : t("invalidLogin"),
+          staffResponse.status === 429
+            ? t("tooManyAttempts")
+            : t("invalidLogin"),
         );
         return;
       }

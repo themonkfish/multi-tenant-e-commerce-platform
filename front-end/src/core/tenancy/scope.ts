@@ -15,6 +15,7 @@ export type AccessScope = z.infer<typeof AccessScopeSchema>;
 export const PrincipalRoleSchema = z.enum([
   "super_admin",
   "host_owner",
+  "host_staff",
   "tenant_owner",
   "tenant_staff",
   "customer",
@@ -36,12 +37,14 @@ export const PermissionSchema = z.enum([
   "refunds:write",
   "customer:orders:read",
   "staff:manage",
+  "host_staff:manage",
 ]);
 export type Permission = z.infer<typeof PermissionSchema>;
 
 export const ROLE_PERMISSIONS = {
   super_admin: ["platform:read", "platform:write"],
-  host_owner: ["tenant:read", "tenant:write"],
+  host_owner: ["tenant:read", "tenant:write", "host_staff:manage"],
+  host_staff: ["tenant:read", "tenant:write", "reports:read"],
   tenant_owner: [
     "tenant:read",
     "tenant:write",

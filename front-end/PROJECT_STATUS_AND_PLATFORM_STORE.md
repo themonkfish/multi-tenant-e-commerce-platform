@@ -754,6 +754,9 @@ Status snapshot as of 2026-11-23:
       Super Admin account management now supports additional platform
       administrators, TOTP/recovery setup output, credential rotation, deletion
       protection, audit events, and a final-account guard.
+      Host Staff accounts now use host-scoped live sessions, tenant read/write
+      permissions, password/reset/status/delete operations, and audited account
+      management. Supabase migration `0038_host_staff_accounts.sql` is required.
 - [x] Tenant order reporting: the Tenant Owner portal shows tenant-scoped order
       volume, gross sales excluding cancelled orders, paid and COD due counts,
       refund/cancellation counts, and shipped/delivered fulfillment counts.
@@ -1030,8 +1033,8 @@ Before deploying the app:
    `0026_cod_order_cancellation.sql`, `0027_order_delivery_status.sql`,
    `0028_stripe_refunds.sql`, `0029_tenant_domain_removal.sql`,
    `0033_razorpay_payments.sql`, `0034_partial_razorpay_refunds.sql`, and
-   `0035_super_admin_recovery.sql`, `0036_tenant_webhooks.sql`, and
-   `0037_super_admin_accounts.sql`.
+   `0035_super_admin_recovery.sql`, `0036_tenant_webhooks.sql`,
+   `0037_super_admin_accounts.sql`, and `0038_host_staff_accounts.sql`.
    Review each SQL file and run it in that
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or

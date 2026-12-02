@@ -82,6 +82,7 @@ describe("canAccessScope", () => {
     expect(ROLE_PERMISSIONS.host_owner).toEqual([
       "tenant:read",
       "tenant:write",
+      "host_staff:manage",
     ]);
     expect(ROLE_PERMISSIONS.tenant_owner).toContain("settings:write");
   });
@@ -123,6 +124,26 @@ describe("canAccessScope", () => {
         },
         "platform:write",
       ),
+    ).toBe(false);
+  });
+
+  it("limits Host Staff to assigned host tenant permissions", () => {
+    const staff: Principal = {
+      userId: "host-staff-a",
+      role: "host_staff",
+      scope: { kind: "host", id: "host-a" },
+      permissions: ["tenant:read", "reports:read"],
+    };
+    expect(canAccessPermission(staff, "tenant:read")).toBe(true);
+    expect(canAccessPermission(staff, "reports:read")).toBe(true);
+    expect(canAccessPermission(staff, "tenant:write")).toBe(false);
+    expect(canAccessPermission(staff, "host_staff:manage")).toBe(false);
+    expect(
+      canAccessPermission(staff, "tenant:read", {
+        kind: "tenant",
+        id: "tenant-a",
+        hostId: "host-b",
+      }),
     ).toBe(false);
   });
 

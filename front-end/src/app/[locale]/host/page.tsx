@@ -5,7 +5,9 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { HostTenantManagement } from "@/features/tenants/host-tenant-management";
 import { getPlatformStore } from "@/lib/server/platform";
-import { getHostOwnerSession } from "@/lib/server/session";
+import { getHostPortalSession } from "@/lib/server/session";
+import { canAccessPermission } from "@/core/tenancy/scope";
+import { HostStaffManagement } from "@/features/hosts/host-staff-management";
 
 type HostPortalPageProps = {
   params: Promise<{ locale: string }>;
@@ -15,7 +17,7 @@ export default async function HostPortalPage({ params }: HostPortalPageProps) {
   await connection();
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "HostAuth" });
-  const session = await getHostOwnerSession();
+  const session = await getHostPortalSession();
   if (!session || session.scope.kind !== "host") {
     redirect(`/${locale}/host/login`);
   }
@@ -28,6 +30,7 @@ export default async function HostPortalPage({ params }: HostPortalPageProps) {
     redirect(`/${locale}/host/login`);
   }
   const tenants = await store.listTenantsForHost(host.id);
+  const hostStaff = await store.listHostStaff(host.id);
   const [domainClaims, setupState] = await Promise.all([
     store.listTenantDomainClaims(host.id),
     store.getSetupState(),
@@ -62,8 +65,14 @@ export default async function HostPortalPage({ params }: HostPortalPageProps) {
           maxTenants={host.limits.maxTenants}
           maxCustomDomains={host.limits.maxCustomDomains}
           hostDomainsUsed={host.domains.length}
+          canManage={canAccessPermission(session, "tenant:write")}
         />
       </section>
+      {canAccessPermission(session, "host_staff:manage") && (
+        <section className="border-t border-slate-200 py-10">
+          <HostStaffManagement initialStaff={hostStaff} />
+        </section>
+      )}
     </main>
   );
 }

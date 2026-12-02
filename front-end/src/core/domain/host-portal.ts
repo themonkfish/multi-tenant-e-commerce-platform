@@ -57,6 +57,38 @@ export const HostOwnerInviteSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+export const HostStaffPermissionSchema = z.enum([
+  "tenant:read",
+  "tenant:write",
+  "reports:read",
+]);
+
+export const HostStaffSchema = z.object({
+  id: z.uuid(),
+  hostId: z.uuid(),
+  email: z.email(),
+  passwordHash: z.string().min(1),
+  permissions: z
+    .array(HostStaffPermissionSchema)
+    .min(1)
+    .refine(
+      (permissions) =>
+        !permissions.includes("tenant:write") ||
+        permissions.includes("tenant:read"),
+      "Host Staff write permissions require tenant read access",
+    ),
+  active: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+
+export const HostStaffViewSchema = HostStaffSchema.omit({
+  passwordHash: true,
+});
+
+export type HostStaffPermission = z.infer<typeof HostStaffPermissionSchema>;
+export type HostStaff = z.infer<typeof HostStaffSchema>;
+export type HostStaffView = z.infer<typeof HostStaffViewSchema>;
+
 export type HostOwnerInvite = z.infer<typeof HostOwnerInviteSchema>;
 
 export const TenantOwnerSchema = z.object({

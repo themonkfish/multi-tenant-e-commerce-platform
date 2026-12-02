@@ -225,6 +225,7 @@ export function HostTenantManagement({
   maxTenants,
   maxCustomDomains,
   hostDomainsUsed,
+  canManage = true,
 }: {
   initialTenants: TenantRecord[];
   initialDomainClaims: TenantDomainClaim[];
@@ -232,6 +233,7 @@ export function HostTenantManagement({
   maxTenants: number;
   maxCustomDomains: number;
   hostDomainsUsed: number;
+  canManage?: boolean;
 }) {
   const t = useTranslations("HostTenants");
   const [tenants, setTenants] = useState(initialTenants);
