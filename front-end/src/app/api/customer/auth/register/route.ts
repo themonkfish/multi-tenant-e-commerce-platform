@@ -59,6 +59,15 @@ export async function POST(request: Request) {
       passwordHash: await hash(parsed.data.password),
       createdAt: new Date().toISOString(),
     });
+    if (
+      account.tenantId !== scope.tenant.id ||
+      scope.tenant.hostId !== scope.host.id
+    ) {
+      return NextResponse.json(
+        { error: "tenant_account_scope_mismatch" },
+        { status: 409 },
+      );
+    }
     await store.appendAuditEvent({
       id: randomUUID(),
       actorId: account.id,

@@ -53,7 +53,8 @@ export async function POST(request: Request) {
     parsed.data.email,
   );
   const passwordValid = account
-    ? await verify(account.passwordHash, parsed.data.password)
+    ? account.tenantId === scope.tenant.id &&
+      await verify(account.passwordHash, parsed.data.password)
     : false;
   if (!account || !passwordValid) {
     await store.appendAuditEvent({

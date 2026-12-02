@@ -795,6 +795,9 @@ Status snapshot as of 2026-11-23:
       retries and direct Resend fallback when queueing is unavailable.
       Inngest retrying email and carrier-event jobs are implemented. Vercel
       Domains API attachment/removal and readiness status are implemented.
+      Customer accounts are isolated per tenant; registration, login,
+      password reset, live session revalidation, order access, and account
+      deletion reject mismatched tenant or host scope.
       Tenant-aware catalog/settings cache keys and tag invalidation are
       implemented, including host, tenant, locale, and operation isolation.
       Tenant-scoped customer accounts support password reset with one-time,
