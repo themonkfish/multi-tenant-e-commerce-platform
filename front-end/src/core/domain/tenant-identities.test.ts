@@ -74,6 +74,9 @@ describe("canTransitionTenantOrderStatus", () => {
     );
     expect(canTransitionTenantOrderStatus("Shipped", "Processing")).toBe(false);
     expect(canTransitionTenantOrderStatus("Delivered", "Shipped")).toBe(false);
+    expect(canTransitionTenantOrderStatus("Delivered", "Cancelled")).toBe(
+      false,
+    );
     expect(canTransitionTenantOrderStatus("Cancelled", "Processing")).toBe(
       false,
     );
