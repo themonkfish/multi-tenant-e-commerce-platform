@@ -845,6 +845,10 @@ Status snapshot as of 2026-12-02:
       Customer accounts are isolated per tenant; registration, login,
       password reset, live session revalidation, order access, and account
       deletion reject mismatched tenant or host scope.
+      Production-readiness validation now passes Supabase migration preflight,
+      the 541-test frontend suite, tenant-backend tests, a Supabase-mode
+      production build, an isolated backup restore drill, and all 11 Playwright
+      E2E tests.
       Vercel domain attach, status, and removal helpers reject malformed or IP
       domain inputs before provider API calls.
       Tenant-aware catalog/settings cache keys and tag invalidation are

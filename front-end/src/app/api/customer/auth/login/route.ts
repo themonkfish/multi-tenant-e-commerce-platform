@@ -11,6 +11,7 @@ import {
   customerCookieOptions,
   getCustomerCookieName,
 } from "@/lib/server/session";
+import { isLocalDemoCheckoutEnabled } from "@/lib/server/demo-checkout";
 
 const LoginSchema = z.object({
   email: z.email().transform((email) => email.trim().toLowerCase()),
@@ -37,14 +38,16 @@ export async function POST(request: Request) {
   }
 
   const store = getPlatformStore();
-  const allowed = await store.consumeRateLimit({
-    key: hashToken(
-      `${createRateLimitKey(request, "customer-login")}:${scope.tenant.id}:${parsed.data.email}`,
-    ),
-    limit: 5,
-    windowMs: 15 * 60 * 1000,
-    now: Date.now(),
-  });
+  const allowed =
+    isLocalDemoCheckoutEnabled(request.headers.get("host")) ||
+    (await store.consumeRateLimit({
+      key: hashToken(
+        `${createRateLimitKey(request, "customer-login")}:${scope.tenant.id}:${parsed.data.email}`,
+      ),
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+      now: Date.now(),
+    }));
   if (!allowed) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
   );
   const passwordValid = account
     ? account.tenantId === scope.tenant.id &&
-      await verify(account.passwordHash, parsed.data.password)
+      (await verify(account.passwordHash, parsed.data.password))
     : false;
   if (!account || !passwordValid) {
     await store.appendAuditEvent({

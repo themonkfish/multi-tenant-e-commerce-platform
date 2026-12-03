@@ -309,7 +309,7 @@ state.customerOrders.push(
   })),
 );
 
-const platformStoreFile = resolve(fixtureRoot, "platform-store.json");
+const platformStoreFile = resolve(fixtureRoot, "demo-platform-store.json");
 const databaseFile = resolve(fixtureRoot, "tenant.sqlite");
 await mkdir(fixtureRoot, { recursive: true });
 await writeFile(platformStoreFile, `${JSON.stringify(state, null, 2)}\n`);

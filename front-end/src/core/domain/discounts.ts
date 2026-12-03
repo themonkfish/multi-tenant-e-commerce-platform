@@ -23,16 +23,16 @@ export function validateTenantDiscount(
 ): DiscountValidationError | null {
   if (!discount) return "discount_code_invalid";
   if (
-    discount.expiresAt !== undefined &&
-    Date.parse(discount.expiresAt) <= now.getTime()
-  ) {
-    return "discount_expired";
-  }
-  if (
     discount.minimumSubtotal !== undefined &&
     subtotal < discount.minimumSubtotal
   ) {
     return "discount_minimum_not_met";
+  }
+  if (
+    discount.expiresAt !== undefined &&
+    Date.parse(discount.expiresAt) <= now.getTime()
+  ) {
+    return "discount_expired";
   }
   return null;
 }

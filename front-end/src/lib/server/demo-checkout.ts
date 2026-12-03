@@ -14,6 +14,17 @@ export function isLocalDemoCheckoutEnabled(host: string | null): boolean {
   ) {
     return false;
   }
+  const storeFile = env.PLATFORM_STORE_FILE?.replace(/\\/g, "/").toLowerCase();
+  if (
+    !storeFile ||
+    (!storeFile.includes("/demo-") &&
+      !storeFile.includes("/demo.") &&
+      !storeFile.endsWith("/demo-platform-store.json") &&
+      !storeFile.includes("-demo-") &&
+      !storeFile.includes("/demo"))
+  ) {
+    return false;
+  }
 
   let hostname: string;
   try {

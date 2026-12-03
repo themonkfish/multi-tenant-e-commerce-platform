@@ -10,6 +10,7 @@ import {
   hostOwnerCookieOptions,
 } from "@/lib/server/session";
 import { hashToken } from "@/lib/server/crypto";
+import { isLocalDemoCheckoutEnabled } from "@/lib/server/demo-checkout";
 
 const LoginSchema = z.object({
   email: z.email().transform((email) => email.trim().toLowerCase()),
@@ -32,14 +33,16 @@ export async function POST(request: Request) {
   }
 
   const store = getPlatformStore();
-  const allowed = await store.consumeRateLimit({
-    key: hashToken(
-      `${createRateLimitKey(request, "host-owner-login")}:${parsed.data.email}`,
-    ),
-    limit: 5,
-    windowMs: 15 * 60 * 1000,
-    now: Date.now(),
-  });
+  const allowed =
+    isLocalDemoCheckoutEnabled(request.headers.get("host")) ||
+    (await store.consumeRateLimit({
+      key: hashToken(
+        `${createRateLimitKey(request, "host-owner-login")}:${parsed.data.email}`,
+      ),
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+      now: Date.now(),
+    }));
   if (!allowed) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
