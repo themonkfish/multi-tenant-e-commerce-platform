@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { canAccessPermission } from "@/core/tenancy/scope";
 import { getServerEnv } from "@/lib/server/env";
-import { isSameOrigin } from "@/lib/server/http";
+import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getTenantOwnerSession } from "@/lib/server/session";
 import { invalidateTenantSettingsCache } from "@/lib/server/tenant-cache";
@@ -20,6 +20,9 @@ export async function GET() {
   const session = await getTenantOwnerSession();
   if (!session || session.scope.kind !== "tenant") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!canAccessPermission(session, "tenant:read")) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const settings = await getPlatformStore().getTenantStoreSettings(
     session.scope.id,
@@ -63,6 +66,16 @@ export async function POST(request: Request) {
   if (!origin) {
     return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
   }
+  const store = getPlatformStore();
+  const allowed = await store.consumeRateLimit({
+    key: createRateLimitKey(request, "tenant-stripe-connect", session.userId),
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+    now: Date.now(),
+  });
+  if (!allowed) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   const env = getServerEnv();
   if (!env.STRIPE_CONNECT_COUNTRY) {
@@ -74,13 +87,21 @@ export async function POST(request: Request) {
 
   try {
     const { mode } = getStripeConfiguration();
-    const store = getPlatformStore();
     const settings = await store.getTenantStoreSettings(
       session.scope.id,
       session.scope.hostId,
       "",
     );
     let config = settings.payments.stripeConnectConfig;
+    if (
+      config &&
+      (config.mode !== mode || config.country !== env.STRIPE_CONNECT_COUNTRY)
+    ) {
+      return NextResponse.json(
+        { error: "stripe_connect_configuration_mismatch" },
+        { status: 409 },
+      );
+    }
 
     if (!config) {
       const account = await createStripeConnectAccount({
@@ -122,10 +143,7 @@ export async function POST(request: Request) {
       invalidateTenantSettingsCache(session.scope.hostId, session.scope.id);
     }
 
-    const returnUrl = new URL(
-      "/api/tenant/stripe-connect/callback",
-      origin,
-    );
+    const returnUrl = new URL("/api/tenant/stripe-connect/callback", origin);
     returnUrl.searchParams.set("accountId", config.accountId);
     const refreshUrl = new URL("/api/tenant/stripe-connect/refresh", origin);
     refreshUrl.searchParams.set("accountId", config.accountId);

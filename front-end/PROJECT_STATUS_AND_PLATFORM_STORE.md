@@ -587,6 +587,10 @@ Status snapshot as of 2026-12-02:
       reconciliation, and destination-charge checkout support are implemented;
       enablement remains gated by `STRIPE_CONNECT_COUNTRY` and must not be
       treated as regulatory approval.
+      Account onboarding, callback/refresh isolation, status retrieval,
+      disconnection, configuration mismatch guards, and rate limiting now have
+      route coverage. Stripe `account.updated` webhook reconciliation persists
+      charges-enabled, payouts-enabled, and details-submitted account state.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,

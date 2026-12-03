@@ -363,7 +363,10 @@ export const TenantStoreSettingsSchema = z
           .object({
             accountId: z.string().startsWith("acct_").max(255),
             mode: z.enum(["test", "live"]).default("test"),
-            country: z.string().length(2).regex(/^[A-Z]{2}$/),
+            country: z
+              .string()
+              .length(2)
+              .regex(/^[A-Z]{2}$/),
             chargesEnabled: z.boolean().default(false),
             payoutsEnabled: z.boolean().default(false),
             detailsSubmitted: z.boolean().default(false),

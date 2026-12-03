@@ -22,8 +22,7 @@ export function TenantStripeConnectForm() {
     void fetch("/api/tenant/stripe-connect")
       .then(async (response) => {
         const body = (await response.json()) as
-          | { connection: Connection | null }
-          | { error: string };
+          { connection: Connection | null } | { error: string };
         if ("connection" in body) setConnection(body.connection);
         else setError(t("statusUnavailable"));
       })

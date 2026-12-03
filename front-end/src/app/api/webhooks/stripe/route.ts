@@ -193,6 +193,68 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
+  if (event.type === "account.updated") {
+    const account = event.data.object as Stripe.Account;
+    const tenantId =
+      typeof account.metadata?.tenantId === "string"
+        ? account.metadata.tenantId
+        : "";
+    const hostId =
+      typeof account.metadata?.hostId === "string"
+        ? account.metadata.hostId
+        : "";
+    const store = getPlatformStore();
+    if (!tenantId || !hostId) {
+      return NextResponse.json({ received: true });
+    }
+    const tenants = await store.listTenantsForHost(hostId);
+    const tenant = tenants.find(
+      (record) => record.id === tenantId && record.hostId === hostId,
+    );
+    if (!tenant) {
+      return NextResponse.json({ received: true });
+    }
+    const settings = await store.getTenantStoreSettings(
+      tenantId,
+      hostId,
+      tenant.name,
+    );
+    const config = settings.payments.stripeConnectConfig;
+    if (!config || config.accountId !== account.id) {
+      return NextResponse.json({ received: true });
+    }
+    const updatedSettings = await store.updateTenantStoreSettings({
+      tenantId,
+      hostId,
+      settings: {
+        ...settings,
+        payments: {
+          ...settings.payments,
+          stripeConnectConfig: {
+            ...config,
+            chargesEnabled: account.charges_enabled,
+            payoutsEnabled: account.payouts_enabled,
+            detailsSubmitted: account.details_submitted,
+          },
+        },
+      },
+      updatedAt: new Date().toISOString(),
+      auditEvent: {
+        id: randomUUID(),
+        actorId: "stripe-connect-webhook",
+        scope: { kind: "tenant", id: tenantId, hostId },
+        action: "tenant.stripe_connect.reconciled",
+        resourceType: "tenant_stripe_connect",
+        resourceId: account.id,
+        createdAt: new Date().toISOString(),
+      },
+    });
+    if (updatedSettings) {
+      recordObservabilityMetric("stripe.connect.account_reconciled");
+    }
+    return NextResponse.json({ received: true });
+  }
+
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     if (

@@ -73,6 +73,64 @@ function webhookRequest() {
 describe("Stripe payment webhook", () => {
   afterEach(() => vi.clearAllMocks());
 
+  it("reconciles an updated tenant Stripe Connect account", async () => {
+    vi.mocked(verifyStripeWebhookEvent).mockReturnValue({
+      id: "evt_test_account_updated",
+      type: "account.updated",
+      livemode: false,
+      data: {
+        object: {
+          id: "acct_tenant_test",
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+          metadata: { tenantId, hostId },
+        },
+      },
+    } as never);
+    const updateTenantStoreSettings = vi.fn().mockResolvedValue({});
+    getPlatformStore.mockReturnValue({
+      listTenantsForHost: vi
+        .fn()
+        .mockResolvedValue([
+          { id: tenantId, hostId, name: "Test tenant", status: "active" },
+        ]),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: {
+          stripe: true,
+          razorpay: false,
+          stripeConnectConfig: {
+            accountId: "acct_tenant_test",
+            mode: "test",
+            country: "IN",
+            chargesEnabled: false,
+            payoutsEnabled: false,
+            detailsSubmitted: false,
+          },
+        },
+      }),
+      updateTenantStoreSettings,
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(200);
+    expect(updateTenantStoreSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        settings: expect.objectContaining({
+          payments: expect.objectContaining({
+            stripeConnectConfig: expect.objectContaining({
+              chargesEnabled: true,
+              payoutsEnabled: true,
+              detailsSubmitted: true,
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+
   it("reconciles a host subscription update", async () => {
     vi.mocked(verifyStripeWebhookEvent).mockReturnValue({
       type: "customer.subscription.updated",
