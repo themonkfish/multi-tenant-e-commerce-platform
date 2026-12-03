@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { z } from "zod";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
@@ -61,6 +62,118 @@ export async function POST(request: Request) {
     }
     recordObservabilityMetric("stripe.webhook.invalid_signature");
     return NextResponse.json({ error: "invalid_signature" }, { status: 400 });
+  }
+
+  if (
+    event.type === "customer.subscription.created" ||
+    event.type === "customer.subscription.updated" ||
+    event.type === "customer.subscription.deleted" ||
+    event.type === "invoice.paid" ||
+    event.type === "invoice.payment_failed"
+  ) {
+    const store = getPlatformStore();
+    let hostId = "";
+    let subscriptionId: string | undefined;
+    let customerId: string | undefined;
+    let status:
+      | "none"
+      | "trialing"
+      | "active"
+      | "past_due"
+      | "unpaid"
+      | "incomplete"
+      | "incomplete_expired"
+      | "paused"
+      | "canceled" = "none";
+    let cancelAtPeriodEnd = false;
+    let currentPeriodEnd: string | undefined;
+    let lastInvoiceId: string | undefined;
+    let lastInvoiceStatus:
+      "draft" | "open" | "paid" | "uncollectible" | "void" | undefined;
+
+    if (event.type.startsWith("customer.subscription")) {
+      const subscription = event.data.object as Stripe.Subscription;
+      hostId =
+        typeof subscription.metadata.hostId === "string"
+          ? subscription.metadata.hostId
+          : "";
+      subscriptionId = subscription.id;
+      customerId =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer.id;
+      status = subscription.status as typeof status;
+      cancelAtPeriodEnd = subscription.cancel_at_period_end;
+      const subscriptionWithPeriod = subscription as unknown as {
+        current_period_end?: number;
+      };
+      if (subscriptionWithPeriod.current_period_end) {
+        currentPeriodEnd = new Date(
+          subscriptionWithPeriod.current_period_end * 1000,
+        ).toISOString();
+      }
+    } else {
+      const invoice = event.data.object as Stripe.Invoice;
+      hostId =
+        typeof invoice.metadata?.hostId === "string"
+          ? invoice.metadata.hostId
+          : "";
+      customerId =
+        typeof invoice.customer === "string"
+          ? invoice.customer
+          : invoice.customer?.id;
+      const invoiceWithSubscription = invoice as unknown as {
+        subscription?: string | { id?: string };
+      };
+      subscriptionId =
+        typeof invoiceWithSubscription.subscription === "string"
+          ? invoiceWithSubscription.subscription
+          : invoiceWithSubscription.subscription?.id;
+      lastInvoiceId = invoice.id;
+      lastInvoiceStatus =
+        invoice.status === "draft" ||
+        invoice.status === "open" ||
+        invoice.status === "paid" ||
+        invoice.status === "uncollectible" ||
+        invoice.status === "void"
+          ? (invoice.status as
+              "draft" | "open" | "paid" | "uncollectible" | "void")
+          : undefined;
+      if (event.type === "invoice.payment_failed") status = "past_due";
+      if (event.type === "invoice.paid") status = "active";
+    }
+
+    const hosts = await store.listHosts();
+    if (!hostId || !hosts.some((host) => host.id === hostId)) {
+      return NextResponse.json({ received: true });
+    }
+    const existing = await store.getPlatformBillingRecord(hostId);
+    const record = await store.upsertPlatformBillingRecord({
+      hostId,
+      provider: "stripe",
+      customerId: customerId ?? existing?.customerId,
+      subscriptionId: subscriptionId ?? existing?.subscriptionId,
+      status:
+        event.type === "invoice.paid" || event.type === "invoice.payment_failed"
+          ? status
+          : status,
+      cancelAtPeriodEnd,
+      currentPeriodEnd: currentPeriodEnd ?? existing?.currentPeriodEnd,
+      lastInvoiceId: lastInvoiceId ?? existing?.lastInvoiceId,
+      lastInvoiceStatus: lastInvoiceStatus ?? existing?.lastInvoiceStatus,
+      updatedAt: new Date().toISOString(),
+    });
+    await store.appendAuditEvent({
+      id: randomUUID(),
+      actorId: "stripe-billing-webhook",
+      scope: { kind: "platform", id: "platform" },
+      action: "platform.billing.reconciled",
+      resourceType: "host_billing",
+      resourceId: record.hostId,
+      createdAt: new Date().toISOString(),
+    });
+    recordObservabilityMetric("stripe.billing.reconciled");
+    return NextResponse.json({ received: true });
   }
 
   if (event.type === "charge.refunded") {
@@ -304,4 +417,3 @@ async function getActiveTenantHostId(
   if (!tenant) throw new Error("Cannot locate the paid order's tenant");
   return tenant.hostId;
 }
-import { randomUUID } from "node:crypto";

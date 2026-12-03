@@ -17,6 +17,7 @@ import {
   HostStaffSchema,
   TenantWebhookConfigSchema,
   TenantWebhookDeliverySchema,
+  PlatformBillingRecordSchema,
   createDefaultTenantStoreSettings,
   type HostOwner,
   type HostOwnerInvite,
@@ -27,6 +28,7 @@ import {
   type TenantStoreSettings,
   type TenantWebhookConfig,
   type TenantWebhookDelivery,
+  type PlatformBillingRecord,
   type TenantStatus,
   type HostStaff,
   type UpdateTenantInput,
@@ -399,6 +401,96 @@ export class SupabasePlatformStore implements PlatformStore {
       resourceId: row.resource_id ?? undefined,
       createdAt: row.created_at,
     }));
+  }
+
+  async listPlatformBillingRecords(): Promise<PlatformBillingRecord[]> {
+    const { data, error } = await this.client
+      .from("platform_billing_records")
+      .select("*")
+      .order("host_id");
+    if (error) {
+      throw new Error(`Could not list billing records: ${error.message}`);
+    }
+    return (data ?? []).map((row) =>
+      PlatformBillingRecordSchema.parse({
+        hostId: row.host_id,
+        provider: "stripe",
+        customerId: row.customer_id ?? undefined,
+        subscriptionId: row.subscription_id ?? undefined,
+        status: row.status,
+        cancelAtPeriodEnd: row.cancel_at_period_end,
+        currentPeriodEnd: row.current_period_end ?? undefined,
+        lastInvoiceId: row.last_invoice_id ?? undefined,
+        lastInvoiceStatus: row.last_invoice_status ?? undefined,
+        updatedAt: row.updated_at,
+      }),
+    );
+  }
+
+  async getPlatformBillingRecord(
+    hostId: string,
+  ): Promise<PlatformBillingRecord | null> {
+    const { data, error } = await this.client
+      .from("platform_billing_records")
+      .select("*")
+      .eq("host_id", hostId)
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Could not load billing record: ${error.message}`);
+    }
+    return data
+      ? PlatformBillingRecordSchema.parse({
+          hostId: data.host_id,
+          provider: "stripe",
+          customerId: data.customer_id ?? undefined,
+          subscriptionId: data.subscription_id ?? undefined,
+          status: data.status,
+          cancelAtPeriodEnd: data.cancel_at_period_end,
+          currentPeriodEnd: data.current_period_end ?? undefined,
+          lastInvoiceId: data.last_invoice_id ?? undefined,
+          lastInvoiceStatus: data.last_invoice_status ?? undefined,
+          updatedAt: data.updated_at,
+        })
+      : null;
+  }
+
+  async upsertPlatformBillingRecord(
+    record: PlatformBillingRecord,
+  ): Promise<PlatformBillingRecord> {
+    const parsed = PlatformBillingRecordSchema.parse(record);
+    const { data, error } = await this.client
+      .from("platform_billing_records")
+      .upsert(
+        {
+          host_id: parsed.hostId,
+          customer_id: parsed.customerId ?? null,
+          subscription_id: parsed.subscriptionId ?? null,
+          status: parsed.status,
+          cancel_at_period_end: parsed.cancelAtPeriodEnd,
+          current_period_end: parsed.currentPeriodEnd ?? null,
+          last_invoice_id: parsed.lastInvoiceId ?? null,
+          last_invoice_status: parsed.lastInvoiceStatus ?? null,
+          updated_at: parsed.updatedAt,
+        },
+        { onConflict: "host_id" },
+      )
+      .select("*")
+      .single();
+    if (error) {
+      throw new Error(`Could not save billing record: ${error.message}`);
+    }
+    return PlatformBillingRecordSchema.parse({
+      hostId: data.host_id,
+      provider: "stripe",
+      customerId: data.customer_id ?? undefined,
+      subscriptionId: data.subscription_id ?? undefined,
+      status: data.status,
+      cancelAtPeriodEnd: data.cancel_at_period_end,
+      currentPeriodEnd: data.current_period_end ?? undefined,
+      lastInvoiceId: data.last_invoice_id ?? undefined,
+      lastInvoiceStatus: data.last_invoice_status ?? undefined,
+      updatedAt: data.updated_at,
+    });
   }
 
   async listHosts(): Promise<HostConfig[]> {

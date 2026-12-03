@@ -21,6 +21,7 @@ import {
   TenantStoreSettingsSchema,
   TenantWebhookConfigSchema,
   TenantWebhookDeliverySchema,
+  PlatformBillingRecordSchema,
   createDefaultTenantStoreSettings,
   type HostOwner,
   type HostOwnerInvite,
@@ -31,6 +32,7 @@ import {
   type TenantStoreSettings,
   type TenantWebhookConfig,
   type TenantWebhookDelivery,
+  type PlatformBillingRecord,
   type UpdateTenantInput,
   type TenantStatus,
   type HostStaff,
@@ -140,6 +142,7 @@ const FileStateSchema = z.object({
     .default([]),
   tenantWebhookConfigs: z.array(TenantWebhookConfigSchema).default([]),
   tenantWebhookDeliveries: z.array(TenantWebhookDeliverySchema).default([]),
+  platformBillingRecords: z.array(PlatformBillingRecordSchema).default([]),
   discountRedemptions: z
     .array(
       z.object({
@@ -214,6 +217,7 @@ const EMPTY_STATE: FileState = {
   tenantStoreSettings: [],
   tenantWebhookConfigs: [],
   tenantWebhookDeliveries: [],
+  platformBillingRecords: [],
   discountRedemptions: [],
   tenantRestConnections: [],
   tenantDatabaseProviders: [],
@@ -518,6 +522,42 @@ export class FilePlatformStore implements PlatformStore {
     return (await this.readState()).hosts.sort((left, right) =>
       left.name.localeCompare(right.name),
     );
+  }
+
+  async listPlatformBillingRecords(): Promise<PlatformBillingRecord[]> {
+    const state = await this.readState();
+    return state.platformBillingRecords.sort((left, right) =>
+      left.hostId.localeCompare(right.hostId),
+    );
+  }
+
+  async getPlatformBillingRecord(
+    hostId: string,
+  ): Promise<PlatformBillingRecord | null> {
+    const state = await this.readState();
+    return (
+      state.platformBillingRecords.find((record) => record.hostId === hostId) ??
+      null
+    );
+  }
+
+  async upsertPlatformBillingRecord(
+    record: PlatformBillingRecord,
+  ): Promise<PlatformBillingRecord> {
+    const parsed = PlatformBillingRecordSchema.parse(record);
+    return this.withLock(async () => {
+      const state = await this.readState();
+      const index = state.platformBillingRecords.findIndex(
+        (candidate) => candidate.hostId === parsed.hostId,
+      );
+      if (index === -1) {
+        state.platformBillingRecords.push(parsed);
+      } else {
+        state.platformBillingRecords[index] = parsed;
+      }
+      await this.writeState(state);
+      return parsed;
+    });
   }
 
   async getHostById(id: string): Promise<HostConfig | null> {

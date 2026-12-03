@@ -17,6 +17,7 @@ import type {
   UpdateTenantInput,
   TenantWebhookConfig,
   TenantWebhookDelivery,
+  PlatformBillingRecord,
 } from "@/core/domain/host-portal";
 import type {
   TenantDatabaseProviderConfig,
@@ -121,6 +122,13 @@ export interface PlatformStore
     limit?: number;
   }): Promise<AuditEvent[]>;
   listHosts(): Promise<HostConfig[]>;
+  listPlatformBillingRecords(): Promise<PlatformBillingRecord[]>;
+  getPlatformBillingRecord(
+    hostId: string,
+  ): Promise<PlatformBillingRecord | null>;
+  upsertPlatformBillingRecord(
+    record: PlatformBillingRecord,
+  ): Promise<PlatformBillingRecord>;
   createHost(host: HostConfig, auditEvent: AuditEvent): Promise<void>;
   updateHostStatus(
     id: string,

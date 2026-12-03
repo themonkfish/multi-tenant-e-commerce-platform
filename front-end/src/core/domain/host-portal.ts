@@ -114,6 +114,32 @@ export const TenantOwnerInviteSchema = z.object({
 
 export type TenantOwnerInvite = z.infer<typeof TenantOwnerInviteSchema>;
 
+export const PlatformBillingRecordSchema = z.object({
+  hostId: z.uuid(),
+  provider: z.literal("stripe"),
+  customerId: z.string().min(1).max(255).optional(),
+  subscriptionId: z.string().min(1).max(255).optional(),
+  status: z.enum([
+    "none",
+    "trialing",
+    "active",
+    "past_due",
+    "unpaid",
+    "incomplete",
+    "incomplete_expired",
+    "paused",
+    "canceled",
+  ]),
+  cancelAtPeriodEnd: z.boolean().default(false),
+  currentPeriodEnd: z.iso.datetime().optional(),
+  lastInvoiceId: z.string().min(1).max(255).optional(),
+  lastInvoiceStatus: z
+    .enum(["draft", "open", "paid", "uncollectible", "void"])
+    .optional(),
+  updatedAt: z.iso.datetime(),
+});
+export type PlatformBillingRecord = z.infer<typeof PlatformBillingRecordSchema>;
+
 export const TenantRecordSchema = z.object({
   id: z.uuid(),
   hostId: z.uuid(),

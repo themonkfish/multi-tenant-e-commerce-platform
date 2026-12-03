@@ -9,6 +9,72 @@ export type Json =
 export type PlatformDatabase = {
   public: {
     Tables: {
+      platform_billing_records: {
+        Row: {
+          host_id: string;
+          customer_id: string | null;
+          subscription_id: string | null;
+          status:
+            | "none"
+            | "trialing"
+            | "active"
+            | "past_due"
+            | "unpaid"
+            | "incomplete"
+            | "incomplete_expired"
+            | "paused"
+            | "canceled";
+          cancel_at_period_end: boolean;
+          current_period_end: string | null;
+          last_invoice_id: string | null;
+          last_invoice_status:
+            "draft" | "open" | "paid" | "uncollectible" | "void" | null;
+          updated_at: string;
+        };
+        Insert: {
+          host_id: string;
+          customer_id?: string | null;
+          subscription_id?: string | null;
+          status:
+            | "none"
+            | "trialing"
+            | "active"
+            | "past_due"
+            | "unpaid"
+            | "incomplete"
+            | "incomplete_expired"
+            | "paused"
+            | "canceled";
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          last_invoice_id?: string | null;
+          last_invoice_status?:
+            "draft" | "open" | "paid" | "uncollectible" | "void" | null;
+          updated_at: string;
+        };
+        Update: {
+          host_id?: string;
+          customer_id?: string | null;
+          subscription_id?: string | null;
+          status?:
+            | "none"
+            | "trialing"
+            | "active"
+            | "past_due"
+            | "unpaid"
+            | "incomplete"
+            | "incomplete_expired"
+            | "paused"
+            | "canceled";
+          cancel_at_period_end?: boolean;
+          current_period_end?: string | null;
+          last_invoice_id?: string | null;
+          last_invoice_status?:
+            "draft" | "open" | "paid" | "uncollectible" | "void" | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       platform_state: {
         Row: {
           id: number;
@@ -415,7 +481,8 @@ export type PlatformDatabase = {
           item_count: number;
           payment_status:
             "pending" | "paid" | "failed" | "cod_due" | "refunded";
-          payment_method: "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
+          payment_method:
+            "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
           delivery_address: Json | null;
           payment_attempt: number;
           payment_session_id: string | null;
@@ -446,7 +513,8 @@ export type PlatformDatabase = {
           item_count: number;
           payment_status?:
             "pending" | "paid" | "failed" | "cod_due" | "refunded";
-          payment_method?: "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
+          payment_method?:
+            "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
           delivery_address?: Json | null;
           payment_attempt?: number;
           payment_session_id?: string | null;
@@ -469,7 +537,8 @@ export type PlatformDatabase = {
           tax_amount?: number;
           payment_status?:
             "pending" | "paid" | "failed" | "cod_due" | "refunded";
-          payment_method?: "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
+          payment_method?:
+            "stripe" | "razorpay" | "phonepe" | "cash_on_delivery";
           delivery_address?: Json | null;
           payment_attempt?: number;
           payment_session_id?: string | null;

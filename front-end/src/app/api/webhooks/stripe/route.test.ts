@@ -73,6 +73,41 @@ function webhookRequest() {
 describe("Stripe payment webhook", () => {
   afterEach(() => vi.clearAllMocks());
 
+  it("reconciles a host subscription update", async () => {
+    vi.mocked(verifyStripeWebhookEvent).mockReturnValue({
+      type: "customer.subscription.updated",
+      data: {
+        object: {
+          id: "sub_test_1",
+          customer: "cus_test_1",
+          status: "past_due",
+          cancel_at_period_end: false,
+          metadata: { hostId },
+          current_period_end: 1798790400,
+        },
+      },
+    } as never);
+    const upsert = vi.fn().mockImplementation(async (record) => record);
+    getPlatformStore.mockReturnValue({
+      listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
+      getPlatformBillingRecord: vi.fn().mockResolvedValue(null),
+      upsertPlatformBillingRecord: upsert,
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(200);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hostId,
+        provider: "stripe",
+        subscriptionId: "sub_test_1",
+        status: "past_due",
+      }),
+    );
+  });
+
   it("returns a specific mismatch response for cross-mode Stripe events", async () => {
     vi.mocked(verifyStripeWebhookEvent).mockImplementation(() => {
       throw new StripePaymentModeMismatchError();

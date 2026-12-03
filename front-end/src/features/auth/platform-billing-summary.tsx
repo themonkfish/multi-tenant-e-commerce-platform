@@ -1,13 +1,16 @@
 import type { HostConfig } from "@/core/domain/host-config";
 import type { TenantRecord } from "@/core/domain/host-portal";
+import type { PlatformBillingRecord } from "@/core/domain/host-portal";
 import { useTranslations } from "next-intl";
 
 export function PlatformBillingSummary({
   hosts,
   tenants,
+  billingRecords,
 }: {
   hosts: HostConfig[];
   tenants: TenantRecord[];
+  billingRecords: PlatformBillingRecord[];
 }) {
   const t = useTranslations("SuperAdminOperations");
   return (
@@ -42,6 +45,9 @@ export function PlatformBillingSummary({
                 <th className="px-4 py-3 font-medium" scope="col">
                   {t("status")}
                 </th>
+                <th className="px-4 py-3 font-medium" scope="col">
+                  {t("billingStatus")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -49,6 +55,9 @@ export function PlatformBillingSummary({
                 const tenantCount = tenants.filter(
                   (tenant) => tenant.hostId === host.id,
                 ).length;
+                const billing = billingRecords.find(
+                  (record) => record.hostId === host.id,
+                );
                 return (
                   <tr key={host.id}>
                     <td className="px-4 py-3 font-medium">{host.name}</td>
@@ -63,6 +72,9 @@ export function PlatformBillingSummary({
                       <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium capitalize text-slate-700">
                         {t(host.status)}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {billing ? billing.status.replaceAll("_", " ") : "none"}
                     </td>
                   </tr>
                 );

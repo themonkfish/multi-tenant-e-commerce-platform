@@ -30,6 +30,10 @@ export default async function SuperAdminDashboardPage({
 
   const store = getPlatformStore();
   const hosts = await store.listHosts();
+  const billingRecords =
+    typeof store.listPlatformBillingRecords === "function"
+      ? await store.listPlatformBillingRecords()
+      : [];
   const auditEvents = await store.listAuditEvents({
     scope: session.scope,
     limit: 100,
@@ -102,7 +106,11 @@ export default async function SuperAdminDashboardPage({
         />
       </section>
       <section className="border-t border-slate-200 py-10">
-        <PlatformBillingSummary hosts={hosts} tenants={tenants} />
+        <PlatformBillingSummary
+          hosts={hosts}
+          tenants={tenants}
+          billingRecords={billingRecords}
+        />
       </section>
       <section className="border-t border-slate-200 py-10">
         <PlatformRoleMatrix />
