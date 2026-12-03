@@ -599,6 +599,28 @@
     "disconnectFailed": "Stripe Connect खाता डिस्कनेक्ट नहीं हो सका।",
     "statusUnavailable": "Stripe Connect स्थिति लोड नहीं हो सकी।"
   },
+  "TenantPhonePe": {
+    "title": "PhonePe भुगतान सेटिंग",
+    "description": "टेनेंट के एन्क्रिप्टेड PhonePe चेकआउट और callback क्रेडेंशियल कॉन्फ़िगर करें।",
+    "merchantId": "मर्चेंट आईडी",
+    "mode": "भुगतान मोड",
+    "testMode": "टेस्ट",
+    "liveMode": "लाइव",
+    "saltKey": "PhonePe Salt Key",
+    "saltIndex": "Salt index",
+    "webhookSecret": "Webhook secret",
+    "keepCurrentHint": "वर्तमान secret रखने के लिए खाली छोड़ें",
+    "save": "PhonePe सेटिंग सेव करें",
+    "saving": "सेव हो रहा है...",
+    "remove": "PhonePe सेटिंग हटाएँ",
+    "configured": "PhonePe क्रेडेंशियल कॉन्फ़िगर और एन्क्रिप्टेड हैं।",
+    "settingsSaved": "PhonePe सेटिंग सेव हो गईं।",
+    "settingsRemoved": "PhonePe सेटिंग हट गईं।",
+    "saveFailed": "PhonePe सेटिंग सेव नहीं हो सकीं।",
+    "removeFailed": "PhonePe सेटिंग हटाई नहीं जा सकी।",
+    "liveNotApproved": "लाइव PhonePe मोड स्वीकृत नहीं है।",
+    "requestUnavailable": "PhonePe सेटिंग API उपलब्ध नहीं है।"
+  },
   "TenantRazorpay": {
     "title": "Razorpay भुगतान सेटिंग",
     "description": "INR चेकआउट और रिफंड के लिए tenant Razorpay क्रेडेंशियल कॉन्फ़िगर करें।",

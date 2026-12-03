@@ -952,6 +952,18 @@ export async function POST(request: Request) {
           { status: 503 },
         );
       }
+      const phonepeEnv = getServerEnv();
+      if (
+        phonepeConfig.mode === "live" &&
+        (!phonepeEnv.PHONEPE_LIVE_ENABLED ||
+          !phonepeEnv.PHONEPE_LIVE_APPROVAL_CONFIRMED)
+      ) {
+        await rollbackPreparedPayment();
+        return NextResponse.json(
+          { error: "phonepe_live_not_approved" },
+          { status: 503 },
+        );
+      }
       const secret = await getSecretVault().getSecret(
         phonepeConfig.credentialsRef,
       );

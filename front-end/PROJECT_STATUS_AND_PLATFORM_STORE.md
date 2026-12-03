@@ -624,6 +624,9 @@ Status snapshot as of 2026-12-02:
       inventory/discount/Tenant cancellation cleanup are implemented for PhonePe.
       Playwright coverage exercises PhonePe pending, demo success/failure,
       tenant synchronization, and full-refund cancellation flows.
+      Tenant PhonePe settings now have localized Owner controls for merchant,
+      mode, write-only salt credentials, and removal; live mode is fail-closed
+      behind `PHONEPE_LIVE_ENABLED` and `PHONEPE_LIVE_APPROVAL_CONFIRMED`.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed
@@ -937,6 +940,8 @@ implemented by selecting a platform-store option.
 | `STRIPE_CONNECT_COUNTRY`            | Optional Connect gate                                | Uppercase two-letter country approved for tenant Express accounts.                                                                                          |
 | `STRIPE_CONNECT_ENABLED`            | Optional Connect gate                                | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                     |
 | `STRIPE_CONNECT_APPROVAL_CONFIRMED` | Optional Connect gate                                | Set to `true` only after written Stripe/compliance approval for the configured platform country.                                                            |
+| `PHONEPE_LIVE_ENABLED`          | Optional PhonePe gate                                 | Set to `true` only after written live gateway approval.                                                                                                        |
+| `PHONEPE_LIVE_APPROVAL_CONFIRMED` | Optional PhonePe gate                               | Set to `true` only after provider/compliance approval for live PhonePe checkout.                                                                                |
 | `NEXT_PUBLIC_PLATFORM_DOMAIN`       | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
 | `RESEND_API_KEY`                    | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
 | `INVITATION_EMAIL_FROM`             | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |

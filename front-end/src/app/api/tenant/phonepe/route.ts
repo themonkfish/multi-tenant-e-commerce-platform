@@ -5,6 +5,7 @@ import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getTenantOwnerSession } from "@/lib/server/session";
+import { getServerEnv } from "@/lib/server/env";
 
 const PhonePeInputSchema = z
   .object({
@@ -61,6 +62,16 @@ export async function PUT(request: Request) {
   const parsed = PhonePeInputSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+  const env = getServerEnv();
+  if (
+    parsed.data.mode === "live" &&
+    (!env.PHONEPE_LIVE_ENABLED || !env.PHONEPE_LIVE_APPROVAL_CONFIRMED)
+  ) {
+    return NextResponse.json(
+      { error: "phonepe_live_not_approved" },
+      { status: 503 },
+    );
   }
   const store = getPlatformStore();
   const allowed = await store.consumeRateLimit({

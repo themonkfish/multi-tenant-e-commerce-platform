@@ -598,6 +598,28 @@
     "disconnectFailed": "The Stripe Connect account could not be disconnected.",
     "statusUnavailable": "Could not load Stripe Connect status."
   },
+  "TenantPhonePe": {
+    "title": "PhonePe payment settings",
+    "description": "Configure encrypted tenant PhonePe checkout and callback credentials.",
+    "merchantId": "Merchant ID",
+    "mode": "Payment mode",
+    "testMode": "Test",
+    "liveMode": "Live",
+    "saltKey": "PhonePe Salt Key",
+    "saltIndex": "Salt index",
+    "webhookSecret": "Webhook secret",
+    "keepCurrentHint": "Leave blank to keep the current secret",
+    "save": "Save PhonePe settings",
+    "saving": "Saving...",
+    "remove": "Remove PhonePe settings",
+    "configured": "PhonePe credentials are configured and stored encrypted.",
+    "settingsSaved": "PhonePe settings saved.",
+    "settingsRemoved": "PhonePe settings removed.",
+    "saveFailed": "PhonePe settings could not be saved.",
+    "removeFailed": "PhonePe settings could not be removed.",
+    "liveNotApproved": "Live PhonePe mode is not approved.",
+    "requestUnavailable": "Could not reach the PhonePe settings API."
+  },
   "TenantRazorpay": {
     "title": "Razorpay payment settings",
     "description": "Configure tenant Razorpay credentials for INR checkout and refunds.",

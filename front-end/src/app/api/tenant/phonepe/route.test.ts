@@ -39,7 +39,10 @@ function request(method: "GET" | "PUT" | "DELETE", body?: unknown) {
 }
 
 describe("Tenant PhonePe settings", () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it("returns a write-only-safe connection view", async () => {
     getTenantOwnerSession.mockResolvedValue({
@@ -100,6 +103,40 @@ describe("Tenant PhonePe settings", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       error: "phonepe_credentials_required",
+    });
+  });
+
+  it("rejects live mode until provider approval is configured", async () => {
+    getTenantOwnerSession.mockResolvedValue({
+      userId: ownerId,
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["tenant:write"],
+    });
+    canAccessPermission.mockReturnValue(true);
+    isSameOrigin.mockReturnValue(true);
+    vi.stubEnv("PHONEPE_LIVE_ENABLED", "false");
+    vi.stubEnv("PHONEPE_LIVE_APPROVAL_CONFIRMED", "false");
+    getPlatformStore.mockReturnValue({
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: { phonepe: false },
+      }),
+    });
+
+    const response = await PUT(
+      request("PUT", {
+        merchantId: "merchant-live",
+        saltKey: "1234567890123456",
+        saltIndex: 1,
+        webhookSecret: "1234567890123456",
+        mode: "live",
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "phonepe_live_not_approved",
     });
   });
 

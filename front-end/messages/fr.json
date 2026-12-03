@@ -599,6 +599,28 @@
     "disconnectFailed": "Impossible de déconnecter le compte Stripe Connect.",
     "statusUnavailable": "Impossible de charger le statut Stripe Connect."
   },
+  "TenantPhonePe": {
+    "title": "Paramètres de paiement PhonePe",
+    "description": "Configurez les identifiants chiffrés PhonePe du tenant.",
+    "merchantId": "ID marchand",
+    "mode": "Mode de paiement",
+    "testMode": "Test",
+    "liveMode": "Production",
+    "saltKey": "Clé Salt PhonePe",
+    "saltIndex": "Index Salt",
+    "webhookSecret": "Secret webhook",
+    "keepCurrentHint": "Laissez vide pour conserver le secret actuel",
+    "save": "Enregistrer PhonePe",
+    "saving": "Enregistrement...",
+    "remove": "Supprimer PhonePe",
+    "configured": "Les identifiants PhonePe sont configurés et chiffrés.",
+    "settingsSaved": "Paramètres PhonePe enregistrés.",
+    "settingsRemoved": "Paramètres PhonePe supprimés.",
+    "saveFailed": "Impossible d'enregistrer les paramètres PhonePe.",
+    "removeFailed": "Impossible de supprimer les paramètres PhonePe.",
+    "liveNotApproved": "Le mode PhonePe production n'est pas approuvé.",
+    "requestUnavailable": "Impossible de joindre l'API PhonePe."
+  },
   "TenantRazorpay": {
     "title": "Paramètres de paiement Razorpay",
     "description": "Configurez les identifiants Razorpay du tenant pour les paiements INR et les remboursements.",

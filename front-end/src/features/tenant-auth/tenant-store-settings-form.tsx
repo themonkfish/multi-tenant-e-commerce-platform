@@ -194,6 +194,9 @@ export function TenantStoreSettingsForm({
         ...(settings.payments.razorpayConfig
           ? { razorpayConfig: settings.payments.razorpayConfig }
           : {}),
+        ...(settings.payments.phonepeConfig
+          ? { phonepeConfig: settings.payments.phonepeConfig }
+          : {}),
         cashOnDelivery: form.get("paymentCashOnDelivery") === "on",
       },
       discounts,
