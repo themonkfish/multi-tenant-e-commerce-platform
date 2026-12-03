@@ -606,6 +606,13 @@ Status snapshot as of 2026-12-02:
       approval is obtained; the preflight rejects India regardless of other
       configuration because official Stripe Express platform guidance does not
       currently list India as a supported Express platform country.
+      Approval and deployment require an external written Stripe/compliance
+      decision, live webhook configuration, a controlled smoke test, and a
+      documented rollback. The repository cannot obtain or validate those
+      external approvals without the platform owner.
+      A read-only live Stripe balance/connected-account probe is available
+      behind `STRIPE_CONNECT_LIVE_SMOKE_CONFIRM=LIVE_SMOKE`; it performs no
+      account creation, payment, transfer, or refund writes.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,
@@ -916,27 +923,27 @@ implemented by selecting a platform-store option.
 
 ## Environment variables
 
-| Variable                        | Required                                             | Purpose                                                                                                                                                     |
-| ------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PLATFORM_STORE`                | No; defaults to `file`                               | Must be `file` or `supabase`.                                                                                                                               |
-| `PLATFORM_STORE_FILE`           | No                                                   | Local JSON file path when using `file`. Defaults to `.local/platform-store.json`, relative to the project working directory.                                |
-| `PLATFORM_SUPABASE_URL`         | When using `supabase`                                | URL of the dedicated platform Supabase project.                                                                                                             |
-| `PLATFORM_SUPABASE_SERVICE_KEY` | When using `supabase`                                | Server-only service key. Never use a `NEXT_PUBLIC_` prefix or send it to the browser.                                                                       |
-| `PLATFORM_SECRET_KEY`           | Required in production; needed for secret encryption | Exactly 32 bytes, encoded as 64 hexadecimal characters or base64. Used for TOTP and vault encryption; losing it makes encrypted values unreadable.          |
-| `SESSION_SECRET`                | Required in production; needed for sessions          | At least 32 characters. Signs Super Admin session tokens; changing it invalidates existing sessions.                                                        |
-| `SETUP_TOKEN`                   | Before initial setup                                 | Random, single-use bootstrap proof, at least 32 characters. Remove it from the deployment environment after setup completes.                                |
-| `STRIPE_SECRET_KEY`             | For Stripe Checkout                                   | Test or production Stripe secret key. Live keys are accepted only in production mode.                                                                        |
-| `STRIPE_WEBHOOK_SECRET`         | For Stripe webhooks                                   | Stripe endpoint signing secret for `POST /api/webhooks/stripe`; subscribe to account, checkout, and refund events.                                           |
-| `STRIPE_CONNECT_COUNTRY`        | Optional Connect gate                                 | Uppercase two-letter country approved for tenant Express accounts.                                                                                            |
-| `STRIPE_CONNECT_ENABLED`        | Optional Connect gate                                 | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                      |
-| `STRIPE_CONNECT_APPROVAL_CONFIRMED` | Optional Connect gate                              | Set to `true` only after written Stripe/compliance approval for the configured platform country.                                                           |
-| `NEXT_PUBLIC_PLATFORM_DOMAIN`   | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
-| `RESEND_API_KEY`                | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
-| `INVITATION_EMAIL_FROM`         | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |
-| `CARRIER_WEBHOOK_SECRET`        | Optional for generic carrier events                  | HMAC-SHA256 signing secret for `POST /api/webhooks/carrier`; use `sha256=<hex>` or raw hex in `x-carrier-signature`.                                        |
-| `SHIPROCKET_WEBHOOK_TOKEN`      | Optional for Shiprocket tracking events              | At least 16 characters; sent by Shiprocket in `x-api-key` to `POST /api/webhooks/logistics?tenantId=<tenant-uuid>`.                                         |
-| `OBSERVABILITY_METRICS_TOKEN`   | Optional for metrics scraping                        | Bearer token required to access `GET /api/metrics` Prometheus-text output.                                                                                  |
-| `NODE_ENV`                      | Set by Next.js                                       | Use the standard `development`, `test`, or `production` values.                                                                                             |
+| Variable                            | Required                                             | Purpose                                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PLATFORM_STORE`                    | No; defaults to `file`                               | Must be `file` or `supabase`.                                                                                                                               |
+| `PLATFORM_STORE_FILE`               | No                                                   | Local JSON file path when using `file`. Defaults to `.local/platform-store.json`, relative to the project working directory.                                |
+| `PLATFORM_SUPABASE_URL`             | When using `supabase`                                | URL of the dedicated platform Supabase project.                                                                                                             |
+| `PLATFORM_SUPABASE_SERVICE_KEY`     | When using `supabase`                                | Server-only service key. Never use a `NEXT_PUBLIC_` prefix or send it to the browser.                                                                       |
+| `PLATFORM_SECRET_KEY`               | Required in production; needed for secret encryption | Exactly 32 bytes, encoded as 64 hexadecimal characters or base64. Used for TOTP and vault encryption; losing it makes encrypted values unreadable.          |
+| `SESSION_SECRET`                    | Required in production; needed for sessions          | At least 32 characters. Signs Super Admin session tokens; changing it invalidates existing sessions.                                                        |
+| `SETUP_TOKEN`                       | Before initial setup                                 | Random, single-use bootstrap proof, at least 32 characters. Remove it from the deployment environment after setup completes.                                |
+| `STRIPE_SECRET_KEY`                 | For Stripe Checkout                                  | Test or production Stripe secret key. Live keys are accepted only in production mode.                                                                       |
+| `STRIPE_WEBHOOK_SECRET`             | For Stripe webhooks                                  | Stripe endpoint signing secret for `POST /api/webhooks/stripe`; subscribe to account, checkout, and refund events.                                          |
+| `STRIPE_CONNECT_COUNTRY`            | Optional Connect gate                                | Uppercase two-letter country approved for tenant Express accounts.                                                                                          |
+| `STRIPE_CONNECT_ENABLED`            | Optional Connect gate                                | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                     |
+| `STRIPE_CONNECT_APPROVAL_CONFIRMED` | Optional Connect gate                                | Set to `true` only after written Stripe/compliance approval for the configured platform country.                                                            |
+| `NEXT_PUBLIC_PLATFORM_DOMAIN`       | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
+| `RESEND_API_KEY`                    | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
+| `INVITATION_EMAIL_FROM`             | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |
+| `CARRIER_WEBHOOK_SECRET`            | Optional for generic carrier events                  | HMAC-SHA256 signing secret for `POST /api/webhooks/carrier`; use `sha256=<hex>` or raw hex in `x-carrier-signature`.                                        |
+| `SHIPROCKET_WEBHOOK_TOKEN`          | Optional for Shiprocket tracking events              | At least 16 characters; sent by Shiprocket in `x-api-key` to `POST /api/webhooks/logistics?tenantId=<tenant-uuid>`.                                         |
+| `OBSERVABILITY_METRICS_TOKEN`       | Optional for metrics scraping                        | Bearer token required to access `GET /api/metrics` Prometheus-text output.                                                                                  |
+| `NODE_ENV`                          | Set by Next.js                                       | Use the standard `development`, `test`, or `production` values.                                                                                             |
 
 Do not put tenant-specific backend, storage, or payment secrets in this file;
 those belong in the encrypted vault after the corresponding integration
@@ -1148,6 +1155,7 @@ Before deploying the app:
    project's Supabase SQL Editor or through your
    reviewed migration pipeline. Do not run migrations from the browser or
    expose the service key to the client.
+
 3. Set the production environment variables above. Production startup requires
    `PLATFORM_STORE=supabase`, `PLATFORM_SECRET_KEY`, and `SESSION_SECRET`; the
    Supabase URL and service key are required for the Supabase adapter.

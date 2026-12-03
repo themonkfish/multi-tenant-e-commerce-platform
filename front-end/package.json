@@ -39,6 +39,8 @@
     "test:observability-config": "node --test scripts/observability-config.test.mjs",
     "stripe-connect:production-preflight": "node scripts/stripe-connect-production.mjs",
     "test:stripe-connect-production": "node --test scripts/stripe-connect-production.test.mjs",
+    "stripe-connect:live-smoke": "node scripts/stripe-connect-live-smoke.mjs",
+    "test:stripe-connect-live-smoke": "node --test scripts/stripe-connect-live-smoke.test.mjs",
     "format": "prettier --write src supabase README.md package.json next.config.ts vitest.config.mts",
     "format:check": "prettier --check src supabase README.md package.json next.config.ts vitest.config.mts"
   },

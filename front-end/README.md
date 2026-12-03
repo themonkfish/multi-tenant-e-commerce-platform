@@ -258,8 +258,48 @@ generated local demo environment.
 When using Supabase, apply every migration in `supabase/migrations/` in order.
 One platform-level Stripe account is used for this initial slice. Live keys
 are accepted only with `NODE_ENV=production`; test keys are also supported
-where test checkout is needed. Tenant-specific Stripe Connect onboarding
-remains future work pending platform-country eligibility.
+where test checkout is needed.
+
+### Stripe Connect production rollout
+
+Tenant Express onboarding is implemented but remains fail-closed. Do not set
+the enable flags before completing Stripe and compliance approval.
+
+1. Confirm Stripe Express platform availability for the approved platform
+   country. Record the Stripe Dashboard/platform-profile approval reference.
+   India is blocked by the repository preflight until written approval is
+   available and the preflight is deliberately changed.
+2. Configure the live-mode webhook endpoint `https://<platform-host>/api/webhooks/stripe`.
+   Subscribe to Checkout, refund, and connected-account update events. Keep the
+   signing secret in the deployment secret manager.
+3. Set `STRIPE_CONNECT_COUNTRY`, `STRIPE_CONNECT_ENABLED=true`, and
+   `STRIPE_CONNECT_APPROVAL_CONFIRMED=true` only after steps 1 and 2 are
+   complete. Never enable Connect solely by setting the country.
+4. Run `npm run stripe-connect:production-preflight` in the production
+   environment. It rejects test keys, missing webhook secrets, missing approval,
+   and unsupported country settings.
+5. Perform a controlled smoke test with one test tenant and a low-value live
+   checkout only after approval. Verify account onboarding, destination charge,
+   webhook reconciliation, payout readiness, full refund, inventory/discount
+   cleanup, and Tenant order cancellation.
+6. Roll back by setting `STRIPE_CONNECT_ENABLED=false`, redeploying, and
+   confirming no new Stripe Connect checkouts are accepted. Existing orders and
+   signed webhooks must remain replayable and auditable.
+
+After approval, run the read-only Stripe API probe in the production
+environment:
+
+```text
+STRIPE_CONNECT_LIVE_SMOKE_CONFIRM=LIVE_SMOKE npm run stripe-connect:live-smoke
+```
+
+This probe verifies live-key, balance, and connected-account API access only.
+It does not create connected accounts, initiate onboarding, create Checkout
+sessions, transfer funds, or issue refunds. Those write operations require the
+separate controlled tenant smoke test and must use a low-value approved amount.
+
+The repository does not claim Stripe or regulatory approval and cannot obtain
+those approvals from a connected Stripe account.
 
 ## Architecture
 
