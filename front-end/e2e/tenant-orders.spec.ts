@@ -99,6 +99,15 @@ test("tenant orders are permission-scoped, isolated, and reflected in customer h
   await expect(
     staffPage.getByRole("status").getByText("Order status updated to Shipped."),
   ).toBeVisible();
+  await staffPage
+    .getByRole("row")
+    .filter({ hasText: tenantOrderId })
+    .getByRole("button", { name: "View" })
+    .click();
+  await staffPage.getByRole("button", { name: "Mark as delivered" }).click();
+  await expect(
+    staffPage.getByRole("status").getByText("Order marked as delivered."),
+  ).toBeVisible();
   await staffContext.close();
 
   const readOnlyContext = await browser.newContext({ baseURL: tenantUrl });
@@ -167,7 +176,7 @@ test("tenant orders are permission-scoped, isolated, and reflected in customer h
     .locator("article")
     .filter({ hasText: tenantOrderId });
   await expect(
-    customerOrder.getByText("Shipped", { exact: true }).first(),
+    customerOrder.getByText("Delivered", { exact: true }).first(),
   ).toBeVisible();
   await expect(customerPage.getByText(otherTenantOrderId)).toHaveCount(0);
   await customerContext.close();

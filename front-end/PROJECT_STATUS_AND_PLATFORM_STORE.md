@@ -767,6 +767,9 @@ Status snapshot as of 2026-12-02:
       Razorpay direct returns now retrieve and validate the provider payment,
       ensuring the payment ID belongs to the saved order and the amount/currency
       match the server-side order snapshot.
+      Playwright order coverage now completes the Confirmed → Processing →
+      Shipped → Delivered lifecycle and verifies the terminal Delivered state
+      in Customer account history.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Platform gross-order analytics exclude cancelled and refunded orders
