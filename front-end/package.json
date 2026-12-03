@@ -37,6 +37,8 @@
     "supabase:migration:deploy": "node scripts/supabase-production-migration.mjs deploy",
     "observability:validate": "node scripts/observability-config.mjs validate",
     "test:observability-config": "node --test scripts/observability-config.test.mjs",
+    "stripe-connect:production-preflight": "node scripts/stripe-connect-production.mjs",
+    "test:stripe-connect-production": "node --test scripts/stripe-connect-production.test.mjs",
     "format": "prettier --write src supabase README.md package.json next.config.ts vitest.config.mts",
     "format:check": "prettier --check src supabase README.md package.json next.config.ts vitest.config.mts"
   },

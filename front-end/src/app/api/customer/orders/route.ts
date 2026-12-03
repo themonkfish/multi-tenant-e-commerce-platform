@@ -1093,6 +1093,7 @@ export async function POST(request: Request) {
     if (
       stripeConnect &&
       (!stripeConnectEnv.STRIPE_CONNECT_ENABLED ||
+        !stripeConnectEnv.STRIPE_CONNECT_APPROVAL_CONFIRMED ||
         !stripeConnect.chargesEnabled ||
         !stripeConnect.payoutsEnabled ||
         !stripeConnect.detailsSubmitted ||

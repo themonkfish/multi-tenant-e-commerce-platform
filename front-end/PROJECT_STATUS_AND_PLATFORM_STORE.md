@@ -597,6 +597,15 @@ Status snapshot as of 2026-12-02:
       payout-ready, details-complete, or mode/country matched.
       Playwright covers mocked Tenant onboarding, status review, and callback
       account mismatch isolation without sending live Stripe requests.
+      Release validation passes 548 frontend unit tests, 10 tenant-backend
+      tests, 14 Playwright E2E tests, Supabase migration-script tests, lint,
+      typechecking, and a production build with validation environment values.
+      A Stripe Connect production preflight and test now enforce live keys,
+      webhook signing configuration, country enablement, and explicit written
+      approval confirmation. India remains blocked until provider/compliance
+      approval is obtained; the preflight rejects India regardless of other
+      configuration because official Stripe Express platform guidance does not
+      currently list India as a supported Express platform country.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,
@@ -920,6 +929,7 @@ implemented by selecting a platform-store option.
 | `STRIPE_WEBHOOK_SECRET`         | For Stripe webhooks                                   | Stripe endpoint signing secret for `POST /api/webhooks/stripe`; subscribe to account, checkout, and refund events.                                           |
 | `STRIPE_CONNECT_COUNTRY`        | Optional Connect gate                                 | Uppercase two-letter country approved for tenant Express accounts.                                                                                            |
 | `STRIPE_CONNECT_ENABLED`        | Optional Connect gate                                 | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                      |
+| `STRIPE_CONNECT_APPROVAL_CONFIRMED` | Optional Connect gate                              | Set to `true` only after written Stripe/compliance approval for the configured platform country.                                                           |
 | `NEXT_PUBLIC_PLATFORM_DOMAIN`   | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
 | `RESEND_API_KEY`                | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
 | `INVITATION_EMAIL_FROM`         | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |

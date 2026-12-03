@@ -23,6 +23,10 @@ const ServerEnvSchema = z.object({
     .enum(["true", "false"])
     .default("false")
     .transform((value) => value === "true"),
+  STRIPE_CONNECT_APPROVAL_CONFIRMED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),

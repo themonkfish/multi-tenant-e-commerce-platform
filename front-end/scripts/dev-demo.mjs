@@ -16,6 +16,7 @@ const allowedVariables = new Set([
   "STRIPE_WEBHOOK_SECRET",
   "STRIPE_CONNECT_COUNTRY",
   "STRIPE_CONNECT_ENABLED",
+  "STRIPE_CONNECT_APPROVAL_CONFIRMED",
   "DEMO_CHECKOUT_ENABLED",
 ]);
 const envLines = await readFile(envFile, "utf8");

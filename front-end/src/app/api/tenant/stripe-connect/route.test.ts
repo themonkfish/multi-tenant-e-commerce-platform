@@ -75,6 +75,7 @@ describe("/api/tenant/stripe-connect", () => {
     getServerEnv.mockReturnValue({
       STRIPE_CONNECT_COUNTRY: "IN",
       STRIPE_CONNECT_ENABLED: true,
+      STRIPE_CONNECT_APPROVAL_CONFIRMED: true,
     });
     getStripeConfiguration.mockReturnValue({ mode: "test" });
     createStripeConnectAccount.mockResolvedValue({ id: accountId });
@@ -122,6 +123,7 @@ describe("/api/tenant/stripe-connect", () => {
     getServerEnv.mockReturnValue({
       STRIPE_CONNECT_COUNTRY: "IN",
       STRIPE_CONNECT_ENABLED: true,
+      STRIPE_CONNECT_APPROVAL_CONFIRMED: true,
     });
     getStripeConfiguration.mockReturnValue({ mode: "live" });
     getPlatformStore.mockReturnValue({
