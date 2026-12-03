@@ -110,6 +110,38 @@ describe("POST /api/customer/orders/[orderId]/sync", () => {
     );
   });
 
+  it("returns 503 when a retry leaves delivery failed", async () => {
+    setupSession();
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId,
+      paymentMethod: "stripe",
+      paymentStatus: "paid",
+      backendSyncStatus: "failed",
+    };
+    const failed = {
+      ...order,
+      backendSyncStatus: "failed",
+      backendSyncError: "Tenant backend unavailable",
+    };
+    getPlatformStore.mockReturnValue({
+      listCustomerOrders: vi.fn().mockResolvedValue([order]),
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+    });
+    syncCustomerOrderToTenant.mockResolvedValue(failed);
+
+    const response = await POST(request(), {
+      params: Promise.resolve({ orderId }),
+    });
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "order_sync_failed",
+      order: failed,
+    });
+  });
+
   it("rejects sync retry while payment is pending", async () => {
     setupSession();
     getPlatformStore.mockReturnValue({
@@ -165,10 +197,13 @@ describe("POST /api/customer/orders/[orderId]/sync", () => {
     });
 
     const response = await POST(
-      new Request("https://store.example.com/api/customer/orders/not-an-order/sync", {
-        method: "POST",
-        headers: { origin: "https://store.example.com" },
-      }),
+      new Request(
+        "https://store.example.com/api/customer/orders/not-an-order/sync",
+        {
+          method: "POST",
+          headers: { origin: "https://store.example.com" },
+        },
+      ),
       { params: Promise.resolve({ orderId: "not-an-order" }) },
     );
 

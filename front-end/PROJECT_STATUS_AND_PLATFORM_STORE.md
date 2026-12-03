@@ -636,10 +636,10 @@ Status snapshot as of 2026-12-02:
       `/api/webhooks/logistics` callback. Configure the callback per tenant with
       `?tenantId=<tenant-uuid>` and use the platform order ID as Shiprocket's
       `order_id`. Provider statuses are normalized and reconciled through the
-       shared carrier-event flow. Direct ad-hoc shipment creation and AWB/label
-       generation are available through the Tenant order portal. Configure
-       Shiprocket API email, password, and pickup location in deployment settings.
-       Creation is guarded against duplicate shipment/AWB creation. See the
+      shared carrier-event flow. Direct ad-hoc shipment creation and AWB/label
+      generation are available through the Tenant order portal. Configure
+      Shiprocket API email, password, and pickup location in deployment settings.
+      Creation is guarded against duplicate shipment/AWB creation. See the
       [Shiprocket API documentation](https://apidocs.shiprocket.in/) for provider
       webhook setup and payload details.
 - [x] Show Customers an accessible order-progress timeline from confirmation
@@ -770,6 +770,8 @@ Status snapshot as of 2026-12-02:
       Playwright order coverage now completes the Confirmed → Processing →
       Shipped → Delivered lifecycle and verifies the terminal Delivered state
       in Customer account history.
+      Tenant delivery retries now return 503 while sync remains failed and emit
+      successful order-updated webhook events after the Tenant backend accepts.
 - [ ] Host and Super Admin domain management, plans/limits, health, audit,
       analytics, and platform settings.
       Platform gross-order analytics exclude cancelled and refunded orders
@@ -894,8 +896,8 @@ implemented by selecting a platform-store option.
 | `NEXT_PUBLIC_PLATFORM_DOMAIN`   | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
 | `RESEND_API_KEY`                | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
 | `INVITATION_EMAIL_FROM`         | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |
-| `CARRIER_WEBHOOK_SECRET`        | Optional for generic carrier events                 | HMAC-SHA256 signing secret for `POST /api/webhooks/carrier`; use `sha256=<hex>` or raw hex in `x-carrier-signature`.                                        |
-| `SHIPROCKET_WEBHOOK_TOKEN`      | Optional for Shiprocket tracking events              | At least 16 characters; sent by Shiprocket in `x-api-key` to `POST /api/webhooks/logistics?tenantId=<tenant-uuid>`.                                        |
+| `CARRIER_WEBHOOK_SECRET`        | Optional for generic carrier events                  | HMAC-SHA256 signing secret for `POST /api/webhooks/carrier`; use `sha256=<hex>` or raw hex in `x-carrier-signature`.                                        |
+| `SHIPROCKET_WEBHOOK_TOKEN`      | Optional for Shiprocket tracking events              | At least 16 characters; sent by Shiprocket in `x-api-key` to `POST /api/webhooks/logistics?tenantId=<tenant-uuid>`.                                         |
 | `OBSERVABILITY_METRICS_TOKEN`   | Optional for metrics scraping                        | Bearer token required to access `GET /api/metrics` Prometheus-text output.                                                                                  |
 | `NODE_ENV`                      | Set by Next.js                                       | Use the standard `development`, `test`, or `production` values.                                                                                             |
 

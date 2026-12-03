@@ -4,6 +4,7 @@ import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
 import type { CustomerOrder } from "@/core/domain/tenant-identities";
 import type { PlatformStore } from "@/core/ports/platform-store";
 import { createStructuredLogger } from "./observability";
+import { emitTenantWebhook } from "./tenant-webhooks";
 
 export async function syncCustomerOrderToTenant(input: {
   store: PlatformStore;
@@ -49,6 +50,21 @@ export async function syncCustomerOrderToTenant(input: {
   });
   if (!updated) {
     throw new Error("Customer order disappeared while updating sync status");
+  }
+  if (status === "synced") {
+    await emitTenantWebhook({
+      tenantId: input.tenantId,
+      hostId: input.hostId,
+      event: "order.updated",
+      data: {
+        orderId: updated.id,
+        status: updated.status,
+        paymentStatus: updated.paymentStatus,
+        backendSyncStatus: updated.backendSyncStatus,
+        total: updated.total,
+        currency: updated.currency,
+      },
+    });
   }
   return updated;
 }

@@ -65,5 +65,14 @@ export async function POST(request: Request, { params }: SyncOrderRouteProps) {
     hostId: session.scope.hostId,
     order,
   });
+  if (syncedOrder.backendSyncStatus !== "synced") {
+    return NextResponse.json(
+      {
+        error: "order_sync_failed",
+        order: syncedOrder,
+      },
+      { status: 503 },
+    );
+  }
   return NextResponse.json({ order: syncedOrder });
 }
