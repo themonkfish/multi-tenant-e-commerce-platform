@@ -50,6 +50,40 @@ function createStripeClient(secretKey: string) {
   return new Stripe(secretKey);
 }
 
+export async function createStripeBillingCheckout(input: {
+  hostId: string;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  const { secretKey } = getStripeConfiguration();
+  const { STRIPE_BILLING_PRICE_ID } = getServerEnv();
+  if (!STRIPE_BILLING_PRICE_ID) {
+    throw new StripePaymentConfigurationError();
+  }
+  return createStripeClient(secretKey).checkout.sessions.create({
+    mode: "subscription",
+    customer_creation: "always",
+    line_items: [{ price: STRIPE_BILLING_PRICE_ID, quantity: 1 }],
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    subscription_data: {
+      metadata: { hostId: input.hostId },
+    },
+    metadata: { hostId: input.hostId },
+  });
+}
+
+export async function createStripeBillingPortal(input: {
+  customerId: string;
+  returnUrl: string;
+}) {
+  const { secretKey } = getStripeConfiguration();
+  return createStripeClient(secretKey).billingPortal.sessions.create({
+    customer: input.customerId,
+    return_url: input.returnUrl,
+  });
+}
+
 export async function createStripeCheckoutSession(input: {
   order: CustomerOrder;
   attempt: number;

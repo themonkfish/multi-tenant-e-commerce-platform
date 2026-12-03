@@ -13,6 +13,7 @@ const ServerEnvSchema = z.object({
   SESSION_SECRET: z.string().min(32).optional(),
   STRIPE_SECRET_KEY: z.string().min(1).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
+  STRIPE_BILLING_PRICE_ID: z.string().trim().min(1).optional(),
   RAZORPAY_KEY_ID: z.string().min(1).optional(),
   RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
@@ -44,9 +45,7 @@ const ServerEnvSchema = z.object({
     .min(1)
     .max(80)
     .default("platform"),
-  DISTRIBUTED_RATE_LIMIT_FAIL_MODE: z
-    .enum(["open", "closed"])
-    .optional(),
+  DISTRIBUTED_RATE_LIMIT_FAIL_MODE: z.enum(["open", "closed"]).optional(),
   RESEND_API_KEY: z
     .string()
     .optional()

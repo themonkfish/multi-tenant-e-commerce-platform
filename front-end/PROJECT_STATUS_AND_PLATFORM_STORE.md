@@ -357,8 +357,9 @@ Status snapshot as of 2026-12-02:
       support contact; a recent platform audit log and JSON export are available.
       Empty hosts can be deleted with confirmation; hosts with tenants are
       protected. Platform branding, legal links, role permissions, and live
-      billing usage are visible. Stripe subscription reconciliation is implemented;
-      provider-specific checkout/portal setup remains deployment configuration. Basic
+      billing usage are visible. Stripe subscription checkout, hosted portal,
+      reconciliation, and audit events are implemented. Set
+      `STRIPE_BILLING_PRICE_ID` for subscription checkout. Basic
       persisted order analytics,
       platform/host/tenant/pending-domain inventory, and plan/limit usage are
       available.
