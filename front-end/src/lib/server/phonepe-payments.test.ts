@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CustomerOrder } from "@/core/domain/tenant-identities";
-import { createPhonePeCheckoutOrder } from "./phonepe-payments";
+import {
+  createPhonePeCheckoutOrder,
+  createPhonePeRefund,
+} from "./phonepe-payments";
 
 const order = {
   id: "ORD-550e8400-e29b-41d4-a716-446655440001",
@@ -86,5 +89,39 @@ describe("PhonePe checkout", () => {
         callbackUrl,
       }),
     ).rejects.toThrow("INR");
+  });
+
+  it("creates a remaining-balance PhonePe refund request", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ success: true }), { status: 200 }),
+      ),
+    );
+    const paidOrder = {
+      ...order,
+      paymentStatus: "paid" as const,
+      refundedAmount: 500,
+    };
+
+    const result = await createPhonePeRefund({
+      order: paidOrder,
+      merchantId: "merchant-test",
+      merchantTransactionId: paidOrder.id,
+      saltKey: "test-salt",
+      saltIndex: 1,
+      mode: "test",
+    });
+
+    expect(result.merchantRefundId).toMatch(/^REF-ORD-.+-[0-9a-f-]+$/);
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    const requestBody = JSON.parse(String(init.body)) as { request: string };
+    const payload = JSON.parse(
+      Buffer.from(requestBody.request, "base64").toString("utf8"),
+    ) as { amount: number };
+    expect(payload.amount).toBe(2000);
   });
 });

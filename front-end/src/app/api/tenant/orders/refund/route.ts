@@ -4,8 +4,9 @@ import { z } from "zod";
 import { canAccessPermission } from "@/core/tenancy/scope";
 import { createStripeRefund } from "@/lib/server/stripe-payments";
 import { createRazorpayRefund } from "@/lib/server/razorpay-payments";
+import { createPhonePeRefund } from "@/lib/server/phonepe-payments";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
-import { getPlatformStore } from "@/lib/server/platform";
+import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getTenantPortalSession } from "@/lib/server/session";
 
 const RefundOrderSchema = z
@@ -53,9 +54,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   }
   if (
-    !["stripe", "razorpay"].includes(platformOrder.paymentMethod) ||
+    !["stripe", "razorpay", "phonepe"].includes(platformOrder.paymentMethod) ||
     platformOrder.paymentStatus !== "paid" ||
-    !platformOrder.paymentIntentId
+    (platformOrder.paymentMethod === "phonepe"
+      ? !platformOrder.paymentSessionId
+      : !platformOrder.paymentIntentId)
   ) {
     return NextResponse.json(
       { error: "order_not_refundable" },
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
     );
   }
   if (
-    platformOrder.paymentMethod === "razorpay" &&
+    ["razorpay", "phonepe"].includes(platformOrder.paymentMethod) &&
     (platformOrder.refundedAmount ?? 0) >= platformOrder.total
   ) {
     return NextResponse.json(
@@ -73,16 +76,64 @@ export async function POST(request: Request) {
   }
 
   try {
-    const refund =
-      platformOrder.paymentMethod === "razorpay"
-        ? await createRazorpayRefund({
-            order: platformOrder,
-            paymentIntentId: platformOrder.paymentIntentId,
-          })
-        : await createStripeRefund({
-            order: platformOrder,
-            paymentIntentId: platformOrder.paymentIntentId,
-          });
+    let refund: { id: string; status: string };
+    if (platformOrder.paymentMethod === "razorpay") {
+      const razorpayRefund = await createRazorpayRefund({
+        order: platformOrder,
+        paymentIntentId: platformOrder.paymentIntentId!,
+      });
+      if (!razorpayRefund.id) throw new Error("Razorpay refund failed");
+      refund = {
+        id: razorpayRefund.id,
+        status: razorpayRefund.status ?? "requested",
+      };
+    } else if (platformOrder.paymentMethod === "phonepe") {
+      const settings = await store.getTenantStoreSettings(
+        session.scope.id,
+        session.scope.hostId,
+        "",
+      );
+      const config = settings.payments.phonepeConfig;
+      if (!config) {
+        return NextResponse.json(
+          { error: "payment_not_configured" },
+          { status: 503 },
+        );
+      }
+      const secret = await getSecretVault().getSecret(config.credentialsRef);
+      const parsedSecret = JSON.parse(secret) as {
+        saltKey?: string;
+        saltIndex?: number;
+      };
+      if (!parsedSecret.saltKey || parsedSecret.saltIndex === undefined) {
+        return NextResponse.json(
+          { error: "payment_not_configured" },
+          { status: 503 },
+        );
+      }
+      const phonepeRefund = await createPhonePeRefund({
+        order: platformOrder,
+        merchantId: config.merchantId,
+        merchantTransactionId: platformOrder.paymentSessionId!,
+        saltKey: parsedSecret.saltKey,
+        saltIndex: parsedSecret.saltIndex,
+        mode: config.mode,
+      });
+      refund = {
+        id: phonepeRefund.merchantRefundId,
+        status: "requested",
+      };
+    } else {
+      const stripeRefund = await createStripeRefund({
+        order: platformOrder,
+        paymentIntentId: platformOrder.paymentIntentId!,
+      });
+      if (!stripeRefund.id) throw new Error("Stripe refund failed");
+      refund = {
+        id: stripeRefund.id,
+        status: stripeRefund.status ?? "requested",
+      };
+    }
     await store.appendAuditEvent({
       id: randomUUID(),
       actorId: session.userId,

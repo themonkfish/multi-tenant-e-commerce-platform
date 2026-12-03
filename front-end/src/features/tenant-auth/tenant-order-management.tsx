@@ -930,7 +930,8 @@ export function TenantOrderManagement({
           )}
           {canRefund &&
             (selected.paymentMethod === "stripe" ||
-              selected.paymentMethod === "razorpay") &&
+              selected.paymentMethod === "razorpay" ||
+              selected.paymentMethod === "phonepe") &&
             selected.status !== "Cancelled" && (
               <button
                 className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 disabled:opacity-60"

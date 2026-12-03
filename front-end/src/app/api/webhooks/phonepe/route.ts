@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
+import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { verifyPhonePeCallback } from "@/lib/server/phonepe-payments";
@@ -8,11 +10,14 @@ import { verifyPhonePeCallback } from "@/lib/server/phonepe-payments";
 export const runtime = "nodejs";
 
 const PhonePeCallbackSchema = z.object({
-  merchantId: z.string().min(1).max(80),
-  merchantTransactionId: z.string().min(1).max(255),
-  transactionId: z.string().min(1).max(255),
-  amount: z.number().int().positive(),
-  state: z.enum(["PENDING", "COMPLETED", "FAILED", "CANCELLED"]),
+  merchantId: z.string().min(1).max(80).optional(),
+  merchantTransactionId: z.string().min(1).max(255).optional(),
+  merchantRefundId: z.string().min(1).max(255).optional(),
+  refundId: z.string().min(1).max(255).optional(),
+  transactionId: z.string().min(1).max(255).optional(),
+  amount: z.number().int().positive().optional(),
+  state: z.enum(["PENDING", "COMPLETED", "FAILED", "CANCELLED"]).optional(),
+  refundStatus: z.enum(["PENDING", "COMPLETED", "FAILED", "CANCELLED"]).optional(),
   responseCode: z.string().min(1).max(80).optional(),
 });
 
@@ -71,10 +76,18 @@ export async function POST(request: Request) {
       const config = settings.payments.phonepeConfig;
       if (
         config &&
+        parsed.data.merchantId &&
         config.merchantId === parsed.data.merchantId
       ) {
         const order = (await store.listTenantOrders(tenant.id)).find(
-          (candidate) => candidate.id === parsed.data.merchantTransactionId,
+          (candidate) =>
+            candidate.id === parsed.data.merchantTransactionId ||
+            candidate.paymentSessionId === parsed.data.merchantTransactionId ||
+            (candidate.refundIds ?? []).includes(
+              parsed.data.merchantRefundId ??
+                parsed.data.refundId ??
+                "",
+            ),
         );
         if (order) {
           match = {
@@ -141,6 +154,140 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+  const refundState =
+    parsed.data.refundStatus ??
+    (parsed.data.merchantRefundId || parsed.data.refundId
+      ? parsed.data.state
+      : undefined);
+  if (refundState) {
+    const refundId =
+      parsed.data.merchantRefundId ??
+      parsed.data.refundId ??
+      "";
+    if (!refundId) {
+      return NextResponse.json(
+        { error: "invalid_refund_metadata" },
+        { status: 400 },
+      );
+    }
+    const order = await store.getCustomerOrder(
+      match.tenantId,
+      match.customerId,
+      match.orderId,
+    );
+    if (!order) {
+      return NextResponse.json({ error: "order_not_found" }, { status: 404 });
+    }
+    if (order.paymentMethod !== "phonepe" || order.paymentStatus !== "paid") {
+      if (
+        order.paymentMethod === "phonepe" &&
+        order.paymentStatus === "refunded"
+      ) {
+        return NextResponse.json({ received: true });
+      }
+      return NextResponse.json(
+        { error: "payment_details_mismatch" },
+        { status: 400 },
+      );
+    }
+    if (!Number.isSafeInteger(parsed.data.amount) || parsed.data.amount! <= 0) {
+      return NextResponse.json(
+        { error: "payment_details_mismatch" },
+        { status: 400 },
+      );
+    }
+    if (refundState === "PENDING") {
+      return NextResponse.json({ received: true, pending: true });
+    }
+    if (refundState === "FAILED" || refundState === "CANCELLED") {
+      return NextResponse.json({ received: true, refunded: false });
+    }
+    const refundIds = order.refundIds ?? [];
+    if (refundIds.includes(refundId)) {
+      return NextResponse.json({ received: true, eventId: refundId });
+    }
+    const refundedAmount =
+      (order.refundedAmount ?? 0) + parsed.data.amount!;
+    if (refundedAmount > order.total) {
+      return NextResponse.json(
+        { error: "payment_details_mismatch" },
+        { status: 400 },
+      );
+    }
+    const nextRefundIds = [...refundIds, refundId].slice(-100);
+    if (refundedAmount < order.total) {
+      const partial = await store.updateCustomerOrderPayment({
+        tenantId: match.tenantId,
+        customerId: order.customerId,
+        orderId: order.id,
+        sessionId: order.paymentSessionId ?? order.id,
+        status: "paid",
+        refundedAmount,
+        refundIds: nextRefundIds,
+      });
+      if (!partial) {
+        return NextResponse.json(
+          { error: "refund_update_conflict" },
+          { status: 409 },
+        );
+      }
+      await store.appendAuditEvent({
+        id: randomUUID(),
+        actorId: "phonepe-webhook",
+        scope: { kind: "tenant", id: match.tenantId, hostId: match.hostId },
+        action: "tenant.order.partial_refunded",
+        resourceType: "customer_order",
+        resourceId: order.id,
+        createdAt: new Date().toISOString(),
+      });
+      return NextResponse.json({ received: true, partial: true });
+    }
+    const refunded = await store.updateCustomerOrderPayment({
+      tenantId: match.tenantId,
+      customerId: order.customerId,
+      orderId: order.id,
+      sessionId: order.paymentSessionId ?? order.id,
+      status: "refunded",
+      refundedAmount: order.total,
+      refundIds: nextRefundIds,
+    });
+    if (!refunded) {
+      return NextResponse.json(
+        { error: "refund_update_conflict" },
+        { status: 409 },
+      );
+    }
+    if (order.items.some((item) => item.inventoryTracked)) {
+      const catalog = await createTenantCatalogAdapter(
+        match.tenantId,
+        match.hostId,
+      );
+      await catalog.restoreInventory(`${order.id}-${order.paymentAttempt}`);
+    }
+    if (order.discountCode) {
+      await store.cancelDiscountRedemption(match.tenantId, order.id);
+    }
+    const tenantOrders = await createTenantOrderAdapter(
+      match.tenantId,
+      match.hostId,
+    );
+    await tenantOrders.updateOrderStatus(order.id, "Cancelled");
+    await store.updateCustomerOrderStatus({
+      tenantId: match.tenantId,
+      orderId: order.id,
+      status: "Cancelled",
+    });
+    await store.appendAuditEvent({
+      id: randomUUID(),
+      actorId: "phonepe-webhook",
+      scope: { kind: "tenant", id: match.tenantId, hostId: match.hostId },
+      action: "tenant.order.refunded",
+      resourceType: "customer_order",
+      resourceId: order.id,
+      createdAt: new Date().toISOString(),
+    });
+    return NextResponse.json({ received: true });
+  }
   const order = await store.getCustomerOrder(
     match.tenantId,
     match.customerId,
@@ -166,7 +313,10 @@ export async function POST(request: Request) {
           tenantId: match.tenantId,
           customerId: order.customerId,
           orderId: order.id,
-          sessionId: parsed.data.merchantTransactionId,
+          sessionId:
+            parsed.data.merchantTransactionId ??
+            order.paymentSessionId ??
+            order.id,
           status: "paid",
         });
     if (!updated) {
@@ -203,7 +353,10 @@ export async function POST(request: Request) {
         tenantId: match.tenantId,
         customerId: order.customerId,
         orderId: order.id,
-        sessionId: parsed.data.merchantTransactionId,
+        sessionId:
+          parsed.data.merchantTransactionId ??
+          order.paymentSessionId ??
+          order.id,
         status: "failed",
       });
       if (order.discountCode) {

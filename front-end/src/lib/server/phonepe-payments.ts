@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { CustomerOrder } from "@/core/domain/tenant-identities";
 
 const PHONEPE_TEST_API = "https://api-preprod.phonepe.com/apis/pg-sandbox";
@@ -145,27 +145,31 @@ export async function createPhonePeRefund(input: {
   saltKey: string;
   saltIndex: number;
   mode: "test" | "live";
-  refundAmount: number;
 }): Promise<{ merchantRefundId: string }> {
   if (input.order.paymentMethod !== "phonepe") {
     throw new Error("Only PhonePe orders can be refunded");
   }
-  if (
-    !Number.isSafeInteger(input.refundAmount) ||
-    input.refundAmount <= 0 ||
-    input.refundAmount > input.order.total
-  ) {
-    throw new Error("PhonePe refund amount is invalid");
+  if (input.order.paymentStatus !== "paid") {
+    throw new Error("Only paid orders can be refunded");
   }
+  const alreadyRefunded = input.order.refundedAmount ?? 0;
+  if (
+    !Number.isSafeInteger(alreadyRefunded) ||
+    alreadyRefunded < 0 ||
+    alreadyRefunded >= input.order.total
+  ) {
+    throw new Error("PhonePe order refund balance is not refundable");
+  }
+  const refundAmount = input.order.total - alreadyRefunded;
   const baseUrl =
     input.mode === "live" ? PHONEPE_LIVE_API : PHONEPE_TEST_API;
-  const merchantRefundId = `REF-${input.order.id}`;
+  const merchantRefundId = `REF-${input.order.id}-${randomUUID()}`;
   const payload = Buffer.from(
     JSON.stringify({
       merchantId: input.merchantId,
       merchantTransactionId: input.merchantTransactionId,
       merchantUserId: input.order.customerId,
-      amount: input.refundAmount,
+      amount: refundAmount,
       merchantRefundId,
     }),
   ).toString("base64");

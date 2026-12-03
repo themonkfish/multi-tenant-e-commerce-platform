@@ -584,7 +584,9 @@ Status snapshot as of 2026-12-02:
       order/payment, localized UI, INR checkout validation, hosted checkout API,
       payment-status lookup, signed callback verification, and refund foundations
       are implemented. Signed callback payload validation and direct return
-      reconciliation route coverage are implemented.
+      reconciliation route coverage are implemented. Remaining-balance refund
+      requests, replay-safe refund IDs, partial refund accounting, and full-refund
+      inventory/discount/Tenant cancellation cleanup are implemented for PhonePe.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed

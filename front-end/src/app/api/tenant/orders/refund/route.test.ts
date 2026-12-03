@@ -5,17 +5,22 @@ const {
   getPlatformStore,
   createStripeRefund,
   createRazorpayRefund,
+  createPhonePeRefund,
+  getSecretVault,
 } = vi.hoisted(() => ({
   getTenantPortalSession: vi.fn(),
   getPlatformStore: vi.fn(),
   createStripeRefund: vi.fn(),
   createRazorpayRefund: vi.fn(),
+  createPhonePeRefund: vi.fn(),
+  getSecretVault: vi.fn(),
 }));
 
 vi.mock("@/lib/server/session", () => ({ getTenantPortalSession }));
-vi.mock("@/lib/server/platform", () => ({ getPlatformStore }));
+vi.mock("@/lib/server/platform", () => ({ getPlatformStore, getSecretVault }));
 vi.mock("@/lib/server/stripe-payments", () => ({ createStripeRefund }));
 vi.mock("@/lib/server/razorpay-payments", () => ({ createRazorpayRefund }));
+vi.mock("@/lib/server/phonepe-payments", () => ({ createPhonePeRefund }));
 
 import { POST } from "./route";
 
@@ -143,6 +148,61 @@ describe("POST /api/tenant/orders/refund", () => {
 
     expect(response.status).toBe(409);
     expect(createRazorpayRefund).not.toHaveBeenCalled();
+  });
+
+  it("requests the remaining PhonePe refund balance with tenant credentials", async () => {
+    getTenantPortalSession.mockResolvedValue({
+      userId: "550e8400-e29b-41d4-a716-446655440020",
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["orders:write", "refunds:write"],
+    });
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId: "550e8400-e29b-41d4-a716-446655440030",
+      status: "Confirmed",
+      paymentMethod: "phonepe",
+      paymentStatus: "paid",
+      paymentSessionId: orderId,
+      total: 2500,
+      refundedAmount: 500,
+      items: [],
+    };
+    getPlatformStore.mockReturnValue({
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      listTenantOrders: vi.fn().mockResolvedValue([order]),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: {
+          phonepeConfig: {
+            merchantId: "merchant-test",
+            credentialsRef: "phonepe-secret",
+            mode: "test",
+          },
+        },
+      }),
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+    getSecretVault.mockReturnValue({
+      getSecret: vi.fn().mockResolvedValue(
+        JSON.stringify({ saltKey: "salt-key-test", saltIndex: 1 }),
+      ),
+    });
+    createPhonePeRefund.mockResolvedValue({
+      merchantRefundId: "REF-phonepe-1",
+    });
+
+    const response = await POST(refundRequest());
+
+    expect(response.status).toBe(200);
+    expect(createPhonePeRefund).toHaveBeenCalledWith({
+      order,
+      merchantId: "merchant-test",
+      merchantTransactionId: orderId,
+      saltKey: "salt-key-test",
+      saltIndex: 1,
+      mode: "test",
+    });
   });
 
   it("rejects a COD or unpaid order", async () => {
