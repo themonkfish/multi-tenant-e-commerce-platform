@@ -104,7 +104,8 @@ export async function createSqliteProductRepository(databaseFile) {
     .get();
   if (
     !orderTable.sql.includes("'Cancelled'") ||
-    !orderTable.sql.includes("'Delivered'")
+    !orderTable.sql.includes("'Delivered'") ||
+    !orderTable.sql.includes("'phonepe'")
   ) {
     database.exec(`
       BEGIN IMMEDIATE;
@@ -181,7 +182,7 @@ export async function createSqliteProductRepository(databaseFile) {
     ["tax_amount", "INTEGER CHECK (tax_amount IS NULL OR tax_amount >= 0)"],
     [
       "payment_method",
-      "TEXT CHECK (payment_method IS NULL OR payment_method IN ('stripe', 'cash_on_delivery'))",
+      "TEXT CHECK (payment_method IS NULL OR payment_method IN ('stripe', 'razorpay', 'phonepe', 'cash_on_delivery'))",
     ],
     [
       "delivery_address_json",

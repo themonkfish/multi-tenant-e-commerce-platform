@@ -587,6 +587,8 @@ Status snapshot as of 2026-12-02:
       reconciliation route coverage are implemented. Remaining-balance refund
       requests, replay-safe refund IDs, partial refund accounting, and full-refund
       inventory/discount/Tenant cancellation cleanup are implemented for PhonePe.
+      Playwright coverage exercises PhonePe pending, demo success/failure,
+      tenant synchronization, and full-refund cancellation flows.
 - [x] Razorpay checkout, webhook signature verification, inventory/discount
       reconciliation, Tenant order sync, and refund-request foundations are
       implemented for INR orders, with test/live key configuration. Signed

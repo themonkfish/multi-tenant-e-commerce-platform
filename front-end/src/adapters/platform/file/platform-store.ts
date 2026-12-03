@@ -1394,7 +1394,7 @@ export class FilePlatformStore implements PlatformStore {
       );
       if (
         !order ||
-        !["stripe", "razorpay"].includes(order.paymentMethod) ||
+        !["stripe", "razorpay", "phonepe"].includes(order.paymentMethod) ||
         order.paymentStatus === "paid" ||
         (order.paymentStatus === "pending" && order.paymentSessionId)
       ) {
@@ -1428,7 +1428,7 @@ export class FilePlatformStore implements PlatformStore {
           candidate.tenantId === input.tenantId &&
           candidate.customerId === input.customerId &&
           candidate.id === input.orderId &&
-          ["stripe", "razorpay"].includes(candidate.paymentMethod) &&
+          ["stripe", "razorpay", "phonepe"].includes(candidate.paymentMethod) &&
           candidate.paymentStatus === "pending" &&
           candidate.paymentAttempt === input.attempt,
       );
@@ -1464,7 +1464,7 @@ export class FilePlatformStore implements PlatformStore {
           candidate.tenantId === input.tenantId &&
           candidate.customerId === input.customerId &&
           candidate.id === input.orderId &&
-          ["stripe", "razorpay"].includes(candidate.paymentMethod) &&
+          ["stripe", "razorpay", "phonepe"].includes(candidate.paymentMethod) &&
           candidate.paymentSessionId === input.sessionId,
       );
       if (!order) return null;

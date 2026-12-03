@@ -8,6 +8,12 @@ import { createPhonePeRefund } from "@/lib/server/phonepe-payments";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getTenantPortalSession } from "@/lib/server/session";
+import {
+  isDemoCheckoutSession,
+  isLocalDemoCheckoutEnabled,
+} from "@/lib/server/demo-checkout";
+import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
+import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
 
 const RefundOrderSchema = z
   .object({ orderId: z.string().regex(/^ORD-[A-Fa-f0-9-]{36}$/) })
@@ -73,6 +79,67 @@ export async function POST(request: Request) {
       { error: "order_not_refundable" },
       { status: 409 },
     );
+  }
+
+  if (
+    platformOrder.paymentMethod === "phonepe" &&
+    platformOrder.paymentSessionId &&
+    isDemoCheckoutSession(platformOrder.paymentSessionId) &&
+    isLocalDemoCheckoutEnabled(request.headers.get("host"))
+  ) {
+    const refundId = `demo-refund-${randomUUID()}`;
+    const refunded = await store.updateCustomerOrderPayment({
+      tenantId: platformOrder.tenantId,
+      customerId: platformOrder.customerId,
+      orderId: platformOrder.id,
+      sessionId: platformOrder.paymentSessionId,
+      status: "refunded",
+      refundedAmount: platformOrder.total,
+      refundIds: [...(platformOrder.refundIds ?? []), refundId].slice(-100),
+    });
+    if (!refunded) {
+      return NextResponse.json(
+        { error: "refund_update_conflict" },
+        { status: 409 },
+      );
+    }
+    if (platformOrder.items.some((item) => item.inventoryTracked)) {
+      const catalog = await createTenantCatalogAdapter(
+        platformOrder.tenantId,
+        session.scope.hostId,
+      );
+      await catalog.restoreInventory(
+        `${platformOrder.id}-${platformOrder.paymentAttempt}`,
+      );
+    }
+    if (platformOrder.discountCode) {
+      await store.cancelDiscountRedemption(
+        platformOrder.tenantId,
+        platformOrder.id,
+      );
+    }
+    const tenantOrders = await createTenantOrderAdapter(
+      platformOrder.tenantId,
+      session.scope.hostId,
+    );
+    await tenantOrders.updateOrderStatus(platformOrder.id, "Cancelled");
+    await store.updateCustomerOrderStatus({
+      tenantId: platformOrder.tenantId,
+      orderId: platformOrder.id,
+      status: "Cancelled",
+    });
+    await store.appendAuditEvent({
+      id: randomUUID(),
+      actorId: session.userId,
+      scope: session.scope,
+      action: "tenant.order.refunded",
+      resourceType: "customer_order",
+      resourceId: platformOrder.id,
+      createdAt: new Date().toISOString(),
+    });
+    return NextResponse.json({
+      refund: { id: refundId, status: "processed" },
+    });
   }
 
   try {

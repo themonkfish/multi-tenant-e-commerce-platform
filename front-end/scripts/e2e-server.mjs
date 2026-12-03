@@ -98,6 +98,7 @@ const tenantSettings = (name) => ({
   payments: {
     stripe: true,
     razorpay: false,
+    phonepe: true,
     cashOnDelivery: true,
   },
 });

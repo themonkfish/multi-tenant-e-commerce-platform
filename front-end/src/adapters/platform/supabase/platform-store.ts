@@ -570,7 +570,9 @@ export class SupabasePlatformStore implements PlatformStore {
       if (/tenant limit cannot be below current usage/i.test(error.message)) {
         throw new Error("Host tenant limit cannot be below current usage");
       }
-      if (/custom-domain limit cannot be below current usage/i.test(error.message)) {
+      if (
+        /custom-domain limit cannot be below current usage/i.test(error.message)
+      ) {
         throw new Error(
           "Host custom-domain limit cannot be below current usage",
         );
@@ -1697,7 +1699,7 @@ export class SupabasePlatformStore implements PlatformStore {
     );
     if (
       !current ||
-      !["stripe", "razorpay"].includes(current.paymentMethod) ||
+      !["stripe", "razorpay", "phonepe"].includes(current.paymentMethod) ||
       current.paymentStatus === "paid" ||
       (current.paymentStatus === "pending" && current.paymentSessionId)
     ) {
@@ -1718,7 +1720,7 @@ export class SupabasePlatformStore implements PlatformStore {
       .eq("tenant_id", input.tenantId)
       .eq("customer_id", input.customerId)
       .eq("id", input.orderId)
-      .in("payment_method", ["stripe", "razorpay"])
+      .in("payment_method", ["stripe", "razorpay", "phonepe"])
       .eq("payment_status", current.paymentStatus)
       .eq("payment_attempt", current.paymentAttempt);
     const filtered = current.paymentSessionId
@@ -1738,7 +1740,7 @@ export class SupabasePlatformStore implements PlatformStore {
       input.orderId,
     );
     return latest &&
-      ["stripe", "razorpay"].includes(latest.paymentMethod) &&
+      ["stripe", "razorpay", "phonepe"].includes(latest.paymentMethod) &&
       latest.paymentStatus === "pending" &&
       !latest.paymentSessionId
       ? { order: latest, attempt: latest.paymentAttempt }
@@ -1758,7 +1760,7 @@ export class SupabasePlatformStore implements PlatformStore {
       .eq("tenant_id", input.tenantId)
       .eq("customer_id", input.customerId)
       .eq("id", input.orderId)
-      .in("payment_method", ["stripe", "razorpay"])
+      .in("payment_method", ["stripe", "razorpay", "phonepe"])
       .eq("payment_status", "pending")
       .eq("payment_attempt", input.attempt)
       .or(`payment_session_id.is.null,payment_session_id.eq.${input.sessionId}`)
@@ -1798,7 +1800,7 @@ export class SupabasePlatformStore implements PlatformStore {
       .eq("tenant_id", input.tenantId)
       .eq("customer_id", input.customerId)
       .eq("id", input.orderId)
-      .in("payment_method", ["stripe", "razorpay"])
+      .in("payment_method", ["stripe", "razorpay", "phonepe"])
       .eq("payment_session_id", input.sessionId)
       .in(
         "payment_status",

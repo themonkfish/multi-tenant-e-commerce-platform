@@ -727,6 +727,20 @@ export function StorefrontCartPage({
               </label>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input
+                  checked={paymentMethod === "phonepe"}
+                  disabled={checkingOut}
+                  name="paymentMethod"
+                  onChange={() => {
+                    setPaymentMethod("phonepe");
+                    idempotencyKey.current = crypto.randomUUID();
+                  }}
+                  type="radio"
+                  value="phonepe"
+                />
+                {t("phonepePayment")}
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-700">
+                <input
                   checked={paymentMethod === "cash_on_delivery"}
                   disabled={checkingOut || !supportsCashOnDelivery}
                   name="paymentMethod"

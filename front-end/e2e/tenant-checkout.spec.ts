@@ -174,3 +174,151 @@ test("demo card failure returns to cart without a paid order", async ({
   await expect(page.getByText(/The demo payment failed/i)).toBeVisible();
   await context.close();
 });
+
+test("PhonePe demo pending state remains unpaid until success is simulated", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ baseURL: tenantUrl });
+  const page = await context.newPage();
+  await signInCustomer(page);
+  await page.goto("/en/cart");
+  await page.evaluate(() => localStorage.removeItem("tenant-storefront-cart"));
+  await page.reload();
+  await page.goto("/en/products/e2e-checkout-product");
+  await page.getByRole("button", { name: /Add to cart/i }).click();
+  await page.goto("/en/cart");
+  await page.getByLabel("Full name").fill("E2E PhonePe Pending");
+  await page.getByLabel("Address line 1").fill("1 PhonePe Road");
+  await page.getByLabel("City").fill("Mumbai");
+  await page.getByLabel("State").fill("Maharashtra");
+  await page.getByLabel("PIN code").fill("400001");
+  await page.getByLabel("Mobile (+91)").fill("+919876543220");
+  await page.getByLabel("PhonePe (UPI / card)").check();
+
+  await page
+    .getByRole("button", { name: "Continue to secure payment" })
+    .click();
+  await page.waitForURL(/\/en\/checkout\/demo\?orderId=/);
+  await expect(
+    page.getByRole("heading", { name: "Simulate a payment" }),
+  ).toBeVisible();
+
+  await page.goto("/en/account");
+  await context.close();
+});
+
+test("PhonePe demo success and failure reconcile without external credentials", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ baseURL: tenantUrl });
+  const page = await context.newPage();
+  await signInCustomer(page);
+
+  await page.goto("/en/cart");
+  await page.evaluate(() => localStorage.removeItem("tenant-storefront-cart"));
+  await page.reload();
+  await page.goto("/en/products/e2e-checkout-product");
+  await page.getByRole("button", { name: /Add to cart/i }).click();
+  await page.goto("/en/cart");
+  await page.getByLabel("Full name").fill("E2E PhonePe Success");
+  await page.getByLabel("Address line 1").fill("2 PhonePe Road");
+  await page.getByLabel("City").fill("Mumbai");
+  await page.getByLabel("State").fill("Maharashtra");
+  await page.getByLabel("PIN code").fill("400001");
+  await page.getByLabel("Mobile (+91)").fill("+919876543221");
+  await page.getByLabel("PhonePe (UPI / card)").check();
+
+  await page
+    .getByRole("button", { name: "Continue to secure payment" })
+    .click();
+  await page.waitForURL(/\/en\/checkout\/demo\?orderId=/);
+  await page
+    .getByRole("button", { name: "Simulate successful payment" })
+    .click();
+  await page.waitForURL(/\/en\/checkout\/success\?orderId=/);
+  await expect(page.getByText("Payment confirmed")).toBeVisible();
+
+  await page.goto("/en/cart");
+  await page.evaluate(() => localStorage.removeItem("tenant-storefront-cart"));
+  await page.reload();
+  await page.goto("/en/products/e2e-checkout-product");
+  await page.getByRole("button", { name: /Add to cart/i }).click();
+  await page.goto("/en/cart");
+  await page.getByLabel("Full name").fill("E2E PhonePe Failure");
+  await page.getByLabel("Address line 1").fill("3 PhonePe Road");
+  await page.getByLabel("City").fill("Mumbai");
+  await page.getByLabel("State").fill("Maharashtra");
+  await page.getByLabel("PIN code").fill("400001");
+  await page.getByLabel("Mobile (+91)").fill("+919876543222");
+  await page.getByLabel("PhonePe (UPI / card)").check();
+
+  await page
+    .getByRole("button", { name: "Continue to secure payment" })
+    .click();
+  await page.waitForURL(/\/en\/checkout\/demo\?orderId=/);
+  await page.getByRole("button", { name: "Simulate failed payment" }).click();
+  await page.waitForURL(/\/en\/cart\?payment=failed$/);
+  await expect(page.getByText(/The demo payment failed/i)).toBeVisible();
+  await context.close();
+});
+
+test("PhonePe demo full refund cancels the tenant order", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const customerContext = await browser.newContext({ baseURL: tenantUrl });
+  const customerPage = await customerContext.newPage();
+  await signInCustomer(customerPage);
+  await customerPage.goto("/en/cart");
+  await customerPage.evaluate(() =>
+    localStorage.removeItem("tenant-storefront-cart"),
+  );
+  await customerPage.reload();
+  await customerPage.goto("/en/products/e2e-checkout-product");
+  await customerPage.getByRole("button", { name: /Add to cart/i }).click();
+  await customerPage.goto("/en/cart");
+  await customerPage.getByLabel("Full name").fill("E2E PhonePe Refund");
+  await customerPage.getByLabel("Address line 1").fill("4 PhonePe Road");
+  await customerPage.getByLabel("City").fill("Mumbai");
+  await customerPage.getByLabel("State").fill("Maharashtra");
+  await customerPage.getByLabel("PIN code").fill("400001");
+  await customerPage.getByLabel("Mobile (+91)").fill("+919876543223");
+  await customerPage.getByLabel("PhonePe (UPI / card)").check();
+  await customerPage
+    .getByRole("button", { name: "Continue to secure payment" })
+    .click();
+  await customerPage.waitForURL(/\/en\/checkout\/demo\?orderId=/);
+  await customerPage
+    .getByRole("button", { name: "Simulate successful payment" })
+    .click();
+  await customerPage.waitForURL(/\/en\/checkout\/success\?orderId=/);
+  const orderId = new URL(customerPage.url()).searchParams.get("orderId");
+  expect(orderId).toBeTruthy();
+  await customerContext.close();
+
+  const ownerContext = await browser.newContext({ baseURL: tenantUrl });
+  const ownerPage = await ownerContext.newPage();
+  await ownerPage.goto("/en/tenant/login");
+  await ownerPage.getByLabel("Email").fill("owner@store.e2e.test");
+  await ownerPage.getByLabel("Password").fill("E2ETenantOwner-2026!");
+  await ownerPage.getByRole("button", { name: "Sign in" }).click();
+  await ownerPage.waitForURL(/\/en\/tenant$/);
+  await ownerPage.goto("/en/tenant/orders");
+  const orderRow = ownerPage.getByRole("row").filter({ hasText: orderId! });
+  await expect(orderRow).toBeVisible();
+  await orderRow.getByRole("button", { name: "View" }).click();
+  ownerPage.once("dialog", (dialog) => dialog.accept());
+  const refundResponse = ownerPage.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/tenant/orders/refund") &&
+      response.request().method() === "POST",
+  );
+  await ownerPage.getByRole("button", { name: "Refund payment" }).click();
+  expect((await refundResponse).ok()).toBe(true);
+  await expect(
+    ownerPage.getByRole("status").getByText(/Full refund requested/i),
+  ).toBeVisible({ timeout: 30_000 });
+  await ownerContext.close();
+});

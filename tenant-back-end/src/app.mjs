@@ -364,7 +364,9 @@ function parseOrder(input, tenantId) {
   }
   if (
     (input.paymentMethod !== undefined &&
-      !["stripe", "cash_on_delivery"].includes(input.paymentMethod)) ||
+      !["stripe", "razorpay", "phonepe", "cash_on_delivery"].includes(
+        input.paymentMethod,
+      )) ||
     (input.discountCode !== undefined &&
       (typeof input.discountCode !== "string" ||
         input.discountCode.trim().length < 3 ||
