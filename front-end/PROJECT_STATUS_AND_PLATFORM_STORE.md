@@ -591,6 +591,8 @@ Status snapshot as of 2026-12-02:
       disconnection, configuration mismatch guards, and rate limiting now have
       route coverage. Stripe `account.updated` webhook reconciliation persists
       charges-enabled, payouts-enabled, and details-submitted account state.
+      Playwright covers mocked Tenant onboarding, status review, and callback
+      account mismatch isolation without sending live Stripe requests.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,

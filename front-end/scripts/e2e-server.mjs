@@ -97,6 +97,14 @@ const tenantSettings = (name) => ({
   },
   payments: {
     stripe: true,
+    stripeConnectConfig: {
+      accountId: "acct_e2e_tenant",
+      mode: "test",
+      country: "IN",
+      chargesEnabled: false,
+      payoutsEnabled: false,
+      detailsSubmitted: false,
+    },
     razorpay: false,
     phonepe: true,
     cashOnDelivery: true,
