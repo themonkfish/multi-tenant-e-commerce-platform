@@ -433,7 +433,11 @@
     "eventRequired": "Sélectionnez au moins un événement.",
     "deleteConfirm": "Supprimer ce webhook et son historique de livraison ?",
     "deliveries": "Livraisons récentes",
-    "attempts": "{count} tentatives"
+    "attempts": "{count} tentatives",
+    "replay": "Relancer",
+    "replayed": "La livraison du webhook a été relancée.",
+    "replayScheduled": "La relance du webhook a échoué et sera réessayée.",
+    "replayFailed": "Impossible de relancer la livraison du webhook."
   },
   "TenantSetup": {
     "storeSetup": "Configuration de la boutique",

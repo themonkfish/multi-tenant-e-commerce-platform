@@ -14,6 +14,7 @@ import {
 } from "@/lib/server/demo-checkout";
 import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
 import { createTenantOrderAdapter } from "@/adapters/data/rest/tenant-orders";
+import { emitTenantWebhook } from "@/lib/server/tenant-webhooks";
 
 const RefundOrderSchema = z
   .object({ orderId: z.string().regex(/^ORD-[A-Fa-f0-9-]{36}$/) })
@@ -201,6 +202,18 @@ export async function POST(request: Request) {
         status: stripeRefund.status ?? "requested",
       };
     }
+    await emitTenantWebhook({
+      tenantId: platformOrder.tenantId,
+      hostId: session.scope.hostId,
+      event: "payment.updated",
+      data: {
+        orderId: platformOrder.id,
+        paymentStatus: platformOrder.paymentStatus,
+        refundedAmount: platformOrder.refundedAmount ?? 0,
+        refundId: refund.id,
+        refundStatus: refund.status,
+      },
+    });
     await store.appendAuditEvent({
       id: randomUUID(),
       actorId: session.userId,

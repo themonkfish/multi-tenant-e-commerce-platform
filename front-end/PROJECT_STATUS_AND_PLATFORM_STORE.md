@@ -833,6 +833,8 @@ Status snapshot as of 2026-12-02:
       retries and direct Resend fallback when queueing is unavailable.
       Inngest retrying email and carrier-event jobs are implemented. Vercel
       Domains API attachment/removal and readiness status are implemented.
+      Tenant outgoing webhooks support signed delivery, delivery history,
+      bounded retries, replay controls, and tenant/host-scoped route coverage.
       Customer accounts are isolated per tenant; registration, login,
       password reset, live session revalidation, order access, and account
       deletion reject mismatched tenant or host scope.

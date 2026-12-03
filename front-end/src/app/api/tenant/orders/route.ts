@@ -12,6 +12,7 @@ import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getTenantPortalSession } from "@/lib/server/session";
 import { cancelCustomerCodOrder } from "@/lib/server/cancel-customer-cod-order";
+import { emitTenantWebhook } from "@/lib/server/tenant-webhooks";
 import { z } from "zod";
 
 const OrderIdSchema = z.string().regex(/^ORD-[A-Fa-f0-9-]{36}$/);
@@ -218,6 +219,30 @@ export async function PATCH(request: Request) {
       ...(fulfillment ? { fulfillment } : {}),
     });
     if (platformOrder) {
+      await emitTenantWebhook({
+        tenantId: session.scope.id,
+        hostId: session.scope.hostId,
+        event: "order.updated",
+        data: {
+          orderId: order.id,
+          status: order.status,
+          paymentStatus: platformOrder.paymentStatus,
+          total: platformOrder.total,
+          currency: platformOrder.currency,
+        },
+      });
+      if (fulfillment) {
+        await emitTenantWebhook({
+          tenantId: session.scope.id,
+          hostId: session.scope.hostId,
+          event: "fulfillment.updated",
+          data: {
+            orderId: order.id,
+            status: order.status,
+            fulfillment,
+          },
+        });
+      }
       await store.appendAuditEvent({
         id: randomUUID(),
         actorId: session.userId,

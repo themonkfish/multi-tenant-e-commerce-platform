@@ -6,6 +6,7 @@ import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getTenantOwnerSession } from "@/lib/server/session";
+import { deliverTenantWebhook } from "@/lib/server/tenant-webhooks";
 
 const WebhookInputSchema = z
   .object({
@@ -142,6 +143,77 @@ export async function PUT(request: Request) {
       ...(parsed.data.secret ? { secretRotated: true } : {}),
     },
   });
+}
+
+export async function POST(request: Request) {
+  const session = await getTenantOwnerSession();
+  if (!session || session.scope.kind !== "tenant") {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!canAccessPermission(session, "settings:write")) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "invalid_origin" }, { status: 403 });
+  }
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+  const parsed = z.object({ deliveryId: z.uuid() }).strict().safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+  const store = getPlatformStore();
+  const delivery = await store.getTenantWebhookDelivery(
+    session.scope.id,
+    session.scope.hostId,
+    parsed.data.deliveryId,
+  );
+  if (!delivery) {
+    return NextResponse.json({ error: "delivery_not_found" }, { status: 404 });
+  }
+  if (delivery.status === "pending") {
+    return NextResponse.json(
+      { error: "delivery_already_pending" },
+      { status: 409 },
+    );
+  }
+  const reset = await store.updateTenantWebhookDelivery({
+    ...delivery,
+    status: "pending",
+    attempts: 0,
+    lastStatusCode: undefined,
+    lastError: undefined,
+    nextRetryAt: undefined,
+    updatedAt: new Date().toISOString(),
+  });
+  if (!reset) {
+    return NextResponse.json({ error: "delivery_not_found" }, { status: 404 });
+  }
+  const result = await deliverTenantWebhook({
+    tenantId: session.scope.id,
+    hostId: session.scope.hostId,
+    deliveryId: parsed.data.deliveryId,
+  });
+  const updated = await store.getTenantWebhookDelivery(
+    session.scope.id,
+    session.scope.hostId,
+    parsed.data.deliveryId,
+  );
+  return NextResponse.json(
+    {
+      delivery: updated,
+      result: {
+        ok: result.ok,
+        statusCode: result.statusCode,
+        error: result.error,
+      },
+    },
+    { status: result.ok ? 200 : 202 },
+  );
 }
 
 export async function DELETE(request: Request) {

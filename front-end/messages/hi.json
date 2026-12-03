@@ -433,7 +433,11 @@
     "eventRequired": "कम से कम एक इवेंट चुनें।",
     "deleteConfirm": "यह वेबहुक और उसका डिलीवरी इतिहास हटाएँ?",
     "deliveries": "हाल की डिलीवरी",
-    "attempts": "{count} प्रयास"
+    "attempts": "{count} प्रयास",
+    "replay": "फिर भेजें",
+    "replayed": "वेबहुक डिलीवरी फिर भेजी गई।",
+    "replayScheduled": "वेबहुक फिर भेजने में विफल रहा और दोबारा प्रयास होगा।",
+    "replayFailed": "वेबहुक डिलीवरी फिर नहीं भेजी जा सकी."
   },
   "TenantSetup": {
     "storeSetup": "स्टोर सेटअप",

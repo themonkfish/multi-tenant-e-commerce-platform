@@ -20,6 +20,7 @@ type DeliveryView = {
   attempts: number;
   lastStatusCode?: number;
   lastError?: string;
+  nextRetryAt?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -103,6 +104,44 @@ export function TenantWebhookSettings({
       setWebhook(null);
       setDeliveries([]);
       setNotice(t("removed"));
+    } catch {
+      setError(t("requestUnavailable"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function replay(deliveryId: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/tenant/webhooks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryId }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok && response.status !== 202) {
+        setError(t("replayFailed"));
+        return;
+      }
+      if (
+        typeof body === "object" &&
+        body !== null &&
+        "delivery" in body &&
+        typeof body.delivery === "object" &&
+        body.delivery !== null
+      ) {
+        setDeliveries((current) =>
+          current.map((delivery) =>
+            delivery.id === deliveryId
+              ? (body.delivery as DeliveryView)
+              : delivery,
+          ),
+        );
+      }
+      setNotice(response.ok ? t("replayed") : t("replayScheduled"));
     } catch {
       setError(t("requestUnavailable"));
     } finally {
@@ -210,6 +249,16 @@ export function TenantWebhookSettings({
                 {delivery.lastStatusCode
                   ? ` · HTTP ${delivery.lastStatusCode}`
                   : ""}
+                {delivery.status !== "pending" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void replay(delivery.id)}
+                    className="ml-3 text-xs font-medium text-indigo-700 underline disabled:opacity-60"
+                  >
+                    {t("replay")}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

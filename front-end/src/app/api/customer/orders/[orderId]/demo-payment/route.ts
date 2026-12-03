@@ -10,6 +10,7 @@ import { isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore } from "@/lib/server/platform";
 import { getCustomerSession } from "@/lib/server/session";
 import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
+import { emitTenantWebhook } from "@/lib/server/tenant-webhooks";
 
 const DemoPaymentSchema = z
   .object({ result: z.enum(["paid", "failed"]) })
@@ -83,6 +84,17 @@ export async function POST(
       { status: 409 },
     );
   }
+  await emitTenantWebhook({
+    tenantId: order.tenantId,
+    hostId: session.scope.hostId,
+    event: "payment.updated",
+    data: {
+      orderId: order.id,
+      paymentStatus: updated.paymentStatus,
+      currency: updated.currency,
+      total: updated.total,
+    },
+  });
   if (updated.paymentStatus !== "paid") {
     if (order.discountCode) {
       await store.releaseDiscountRedemption(order.tenantId, order.id);

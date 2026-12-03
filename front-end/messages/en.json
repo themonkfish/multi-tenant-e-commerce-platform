@@ -432,7 +432,11 @@
     "eventRequired": "Select at least one event.",
     "deleteConfirm": "Remove this webhook and its delivery history?",
     "deliveries": "Recent deliveries",
-    "attempts": "{count} attempts"
+    "attempts": "{count} attempts",
+    "replay": "Replay",
+    "replayed": "Webhook delivery replayed.",
+    "replayScheduled": "Webhook replay failed and will be retried.",
+    "replayFailed": "Webhook delivery could not be replayed."
   },
   "TenantSetup": {
     "storeSetup": "Store setup",
