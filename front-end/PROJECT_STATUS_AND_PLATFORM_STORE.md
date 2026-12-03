@@ -359,7 +359,10 @@ Status snapshot as of 2026-12-02:
       protected. Platform branding, legal links, role permissions, and live
       billing usage are visible. Stripe subscription checkout, hosted portal,
       reconciliation, and audit events are implemented. Set
-      `STRIPE_BILLING_PRICE_ID` for subscription checkout. Basic
+      `STRIPE_BILLING_PRICE_ID` for subscription checkout. Past-due, unpaid,
+      canceled, and incomplete-expired subscriptions suspend the Host through
+      Stripe webhook reconciliation; Super Admin activation remains an explicit
+      administrative override. Basic
       persisted order analytics,
       platform/host/tenant/pending-domain inventory, and plan/limit usage are
       available.

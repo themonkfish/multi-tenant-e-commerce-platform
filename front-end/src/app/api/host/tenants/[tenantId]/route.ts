@@ -61,14 +61,13 @@ export async function PATCH(request: Request, { params }: TenantRouteProps) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  if (
-    statusParsed.success &&
-    statusParsed.data.status === "active" &&
-    !(await store.listHosts()).some(
-      (host) => host.id === session.scope.id && host.status === "active",
-    )
-  ) {
-    return NextResponse.json({ error: "host_unavailable" }, { status: 403 });
+  if (statusParsed.success && statusParsed.data.status === "active") {
+    const host = (await store.listHosts()).find(
+      (candidate) => candidate.id === session.scope.id,
+    );
+    if (!host || host.status !== "active") {
+      return NextResponse.json({ error: "host_unavailable" }, { status: 403 });
+    }
   }
 
   const now = new Date().toISOString();

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 import { z } from "zod";
+import { isRestrictedBillingStatus } from "@/core/domain/host-portal";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
 import { getPlatformStore } from "@/lib/server/platform";
 import { createTenantCatalogAdapter } from "@/adapters/data/rest/tenant-catalog";
@@ -163,6 +164,22 @@ export async function POST(request: Request) {
       lastInvoiceStatus: lastInvoiceStatus ?? existing?.lastInvoiceStatus,
       updatedAt: new Date().toISOString(),
     });
+    if (isRestrictedBillingStatus(record.status)) {
+      await store.updateHostStatus(
+        hostId,
+        "suspended",
+        new Date().toISOString(),
+        {
+          id: randomUUID(),
+          actorId: "stripe-billing-webhook",
+          scope: { kind: "platform", id: "platform" },
+          action: "host.suspended_billing",
+          resourceType: "host",
+          resourceId: hostId,
+          createdAt: new Date().toISOString(),
+        },
+      );
+    }
     await store.appendAuditEvent({
       id: randomUUID(),
       actorId: "stripe-billing-webhook",

@@ -140,6 +140,17 @@ export const PlatformBillingRecordSchema = z.object({
 });
 export type PlatformBillingRecord = z.infer<typeof PlatformBillingRecordSchema>;
 
+export function isRestrictedBillingStatus(
+  status: PlatformBillingRecord["status"],
+): boolean {
+  return (
+    status === "past_due" ||
+    status === "unpaid" ||
+    status === "canceled" ||
+    status === "incomplete_expired"
+  );
+}
+
 export const TenantRecordSchema = z.object({
   id: z.uuid(),
   hostId: z.uuid(),

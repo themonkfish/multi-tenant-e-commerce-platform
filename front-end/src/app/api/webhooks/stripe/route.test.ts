@@ -88,10 +88,15 @@ describe("Stripe payment webhook", () => {
       },
     } as never);
     const upsert = vi.fn().mockImplementation(async (record) => record);
+    const updateHostStatus = vi.fn().mockResolvedValue({
+      id: hostId,
+      status: "suspended",
+    });
     getPlatformStore.mockReturnValue({
       listHosts: vi.fn().mockResolvedValue([{ id: hostId }]),
       getPlatformBillingRecord: vi.fn().mockResolvedValue(null),
       upsertPlatformBillingRecord: upsert,
+      updateHostStatus,
       appendAuditEvent: vi.fn().mockResolvedValue(undefined),
     });
 
@@ -105,6 +110,12 @@ describe("Stripe payment webhook", () => {
         subscriptionId: "sub_test_1",
         status: "past_due",
       }),
+    );
+    expect(updateHostStatus).toHaveBeenCalledWith(
+      hostId,
+      "suspended",
+      expect.any(String),
+      expect.objectContaining({ action: "host.suspended_billing" }),
     );
   });
 
