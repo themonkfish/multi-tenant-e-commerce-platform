@@ -22,6 +22,7 @@ import { canAccessPermission } from "@/core/tenancy/scope";
 import { createRateLimitKey, isSameOrigin } from "@/lib/server/http";
 import { getPlatformStore, getSecretVault } from "@/lib/server/platform";
 import { getCustomerSession } from "@/lib/server/session";
+import { getServerEnv } from "@/lib/server/env";
 import { syncCustomerOrderToTenant } from "@/lib/server/customer-order-sync";
 import { emitTenantWebhook } from "@/lib/server/tenant-webhooks";
 import {
@@ -1083,15 +1084,20 @@ export async function POST(request: Request) {
   }
   try {
     const stripeConnect = checkoutSettings.payments.stripeConnectConfig;
+    const stripeConnectEnv = getServerEnv();
+    const configuredStripeMode =
+      process.env.NODE_ENV === "production" &&
+      process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")
+        ? "live"
+        : "test";
     if (
       stripeConnect &&
-      (!stripeConnect.chargesEnabled ||
+      (!stripeConnectEnv.STRIPE_CONNECT_ENABLED ||
+        !stripeConnect.chargesEnabled ||
+        !stripeConnect.payoutsEnabled ||
         !stripeConnect.detailsSubmitted ||
-        stripeConnect.mode !==
-          (process.env.NODE_ENV === "production" &&
-          process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")
-            ? "live"
-            : "test"))
+        stripeConnect.mode !== configuredStripeMode ||
+        stripeConnect.country !== stripeConnectEnv.STRIPE_CONNECT_COUNTRY)
     ) {
       await rollbackPreparedPayment();
       return NextResponse.json(

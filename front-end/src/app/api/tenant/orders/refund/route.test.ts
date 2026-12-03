@@ -69,6 +69,12 @@ describe("POST /api/tenant/orders/refund", () => {
     getPlatformStore.mockReturnValue({
       consumeRateLimit: vi.fn().mockResolvedValue(true),
       listTenantOrders: vi.fn().mockResolvedValue([order]),
+      getTenantStoreSettings: vi.fn().mockResolvedValue({
+        payments: {
+          stripe: true,
+          stripeConnectConfig: { accountId: "acct_tenant_test" },
+        },
+      }),
       appendAuditEvent: vi.fn().mockResolvedValue(undefined),
     });
     createStripeRefund.mockResolvedValue({
@@ -82,6 +88,7 @@ describe("POST /api/tenant/orders/refund", () => {
     expect(createStripeRefund).toHaveBeenCalledWith({
       order,
       paymentIntentId: "pi_test_1",
+      connectedAccountId: "acct_tenant_test",
     });
   });
 
@@ -184,9 +191,11 @@ describe("POST /api/tenant/orders/refund", () => {
       appendAuditEvent: vi.fn().mockResolvedValue(undefined),
     });
     getSecretVault.mockReturnValue({
-      getSecret: vi.fn().mockResolvedValue(
-        JSON.stringify({ saltKey: "salt-key-test", saltIndex: 1 }),
-      ),
+      getSecret: vi
+        .fn()
+        .mockResolvedValue(
+          JSON.stringify({ saltKey: "salt-key-test", saltIndex: 1 }),
+        ),
     });
     createPhonePeRefund.mockResolvedValue({
       merchantRefundId: "REF-phonepe-1",

@@ -195,6 +195,18 @@ export async function POST(request: Request) {
 
   if (event.type === "account.updated") {
     const account = event.data.object as Stripe.Account;
+    const paymentMode =
+      typeof account.metadata?.paymentMode === "string"
+        ? account.metadata.paymentMode
+        : "";
+    const eventMode = event.livemode ? "live" : "test";
+    if (paymentMode && paymentMode !== eventMode) {
+      recordObservabilityMetric("stripe.connect.mode_mismatch");
+      return NextResponse.json(
+        { error: "payment_mode_mismatch" },
+        { status: 400 },
+      );
+    }
     const tenantId =
       typeof account.metadata?.tenantId === "string"
         ? account.metadata.tenantId

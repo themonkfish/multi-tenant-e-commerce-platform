@@ -14,6 +14,8 @@ const allowedVariables = new Set([
   "TENANT_REST_ALLOW_LOCAL_HTTP",
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_CONNECT_COUNTRY",
+  "STRIPE_CONNECT_ENABLED",
   "DEMO_CHECKOUT_ENABLED",
 ]);
 const envLines = await readFile(envFile, "utf8");

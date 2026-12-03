@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   }
 
   const env = getServerEnv();
-  if (!env.STRIPE_CONNECT_COUNTRY) {
+  if (!env.STRIPE_CONNECT_ENABLED || !env.STRIPE_CONNECT_COUNTRY) {
     return NextResponse.json(
       { error: "stripe_connect_country_not_configured" },
       { status: 503 },

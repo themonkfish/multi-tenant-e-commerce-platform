@@ -192,9 +192,17 @@ export async function POST(request: Request) {
         status: "requested",
       };
     } else {
+      const settings = await store.getTenantStoreSettings(
+        session.scope.id,
+        session.scope.hostId,
+        "",
+      );
+      const connectedAccountId =
+        settings.payments.stripeConnectConfig?.accountId;
       const stripeRefund = await createStripeRefund({
         order: platformOrder,
         paymentIntentId: platformOrder.paymentIntentId!,
+        ...(connectedAccountId ? { connectedAccountId } : {}),
       });
       if (!stripeRefund.id) throw new Error("Stripe refund failed");
       refund = {

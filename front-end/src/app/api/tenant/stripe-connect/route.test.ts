@@ -74,6 +74,7 @@ describe("/api/tenant/stripe-connect", () => {
     });
     getServerEnv.mockReturnValue({
       STRIPE_CONNECT_COUNTRY: "IN",
+      STRIPE_CONNECT_ENABLED: true,
     });
     getStripeConfiguration.mockReturnValue({ mode: "test" });
     createStripeConnectAccount.mockResolvedValue({ id: accountId });
@@ -118,7 +119,10 @@ describe("/api/tenant/stripe-connect", () => {
       scope: { kind: "tenant", id: tenantId, hostId },
       permissions: ["settings:write"],
     });
-    getServerEnv.mockReturnValue({ STRIPE_CONNECT_COUNTRY: "IN" });
+    getServerEnv.mockReturnValue({
+      STRIPE_CONNECT_COUNTRY: "IN",
+      STRIPE_CONNECT_ENABLED: true,
+    });
     getStripeConfiguration.mockReturnValue({ mode: "live" });
     getPlatformStore.mockReturnValue({
       consumeRateLimit: vi.fn().mockResolvedValue(true),

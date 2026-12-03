@@ -591,6 +591,10 @@ Status snapshot as of 2026-12-02:
       disconnection, configuration mismatch guards, and rate limiting now have
       route coverage. Stripe `account.updated` webhook reconciliation persists
       charges-enabled, payouts-enabled, and details-submitted account state.
+      Stripe Connect remains fail-closed until both `STRIPE_CONNECT_ENABLED=true`
+      and an approved `STRIPE_CONNECT_COUNTRY` are configured. Destination-charge
+      checkout and Stripe refunds reject accounts that are not charge-ready,
+      payout-ready, details-complete, or mode/country matched.
       Playwright covers mocked Tenant onboarding, status review, and callback
       account mismatch isolation without sending live Stripe requests.
 - [ ] Add regional payment gateways after the supported regions and providers
@@ -912,6 +916,10 @@ implemented by selecting a platform-store option.
 | `PLATFORM_SECRET_KEY`           | Required in production; needed for secret encryption | Exactly 32 bytes, encoded as 64 hexadecimal characters or base64. Used for TOTP and vault encryption; losing it makes encrypted values unreadable.          |
 | `SESSION_SECRET`                | Required in production; needed for sessions          | At least 32 characters. Signs Super Admin session tokens; changing it invalidates existing sessions.                                                        |
 | `SETUP_TOKEN`                   | Before initial setup                                 | Random, single-use bootstrap proof, at least 32 characters. Remove it from the deployment environment after setup completes.                                |
+| `STRIPE_SECRET_KEY`             | For Stripe Checkout                                   | Test or production Stripe secret key. Live keys are accepted only in production mode.                                                                        |
+| `STRIPE_WEBHOOK_SECRET`         | For Stripe webhooks                                   | Stripe endpoint signing secret for `POST /api/webhooks/stripe`; subscribe to account, checkout, and refund events.                                           |
+| `STRIPE_CONNECT_COUNTRY`        | Optional Connect gate                                 | Uppercase two-letter country approved for tenant Express accounts.                                                                                            |
+| `STRIPE_CONNECT_ENABLED`        | Optional Connect gate                                 | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                      |
 | `NEXT_PUBLIC_PLATFORM_DOMAIN`   | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
 | `RESEND_API_KEY`                | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
 | `INVITATION_EMAIL_FROM`         | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |

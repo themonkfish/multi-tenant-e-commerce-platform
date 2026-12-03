@@ -282,6 +282,7 @@ export async function retrieveStripeCheckoutSession(sessionId: string) {
 export async function createStripeRefund(input: {
   order: CustomerOrder;
   paymentIntentId: string;
+  connectedAccountId?: string;
 }) {
   if (input.order.paymentMethod !== "stripe") {
     throw new Error("Only Stripe orders can be refunded");
@@ -297,6 +298,9 @@ export async function createStripeRefund(input: {
     { payment_intent: input.paymentIntentId, amount: input.order.total },
     {
       idempotencyKey: `${input.order.tenantId}-${input.order.id}-refund`,
+      ...(input.connectedAccountId
+        ? { stripeAccount: input.connectedAccountId }
+        : {}),
     },
   );
 }
