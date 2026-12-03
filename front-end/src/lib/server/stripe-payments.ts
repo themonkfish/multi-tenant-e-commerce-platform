@@ -89,6 +89,7 @@ export async function createStripeCheckoutSession(input: {
   attempt: number;
   successUrl: string;
   cancelUrl: string;
+  connectedAccountId?: string;
 }) {
   const { secretKey } = getStripeConfiguration();
   if (input.order.paymentStatus !== "pending") {
@@ -187,7 +188,12 @@ export async function createStripeCheckoutSession(input: {
       success_url: input.successUrl,
       cancel_url: input.cancelUrl,
       metadata,
-      payment_intent_data: { metadata },
+      payment_intent_data: {
+        metadata,
+        ...(input.connectedAccountId
+          ? { transfer_data: { destination: input.connectedAccountId } }
+          : {}),
+      },
       line_items: [
         ...itemLineItems,
         ...(taxAmount > 0
@@ -220,6 +226,47 @@ export async function createStripeCheckoutSession(input: {
       idempotencyKey: `${input.order.tenantId}-${input.order.id}-${input.attempt}`,
     },
   );
+}
+
+export async function createStripeConnectAccount(input: {
+  tenantId: string;
+  hostId: string;
+  country: string;
+}) {
+  const { secretKey, mode } = getStripeConfiguration();
+  return createStripeClient(secretKey).accounts.create({
+    type: "express",
+    country: input.country,
+    capabilities: {
+      card_payments: { requested: true },
+      transfers: { requested: true },
+    },
+    business_type: "company",
+    metadata: {
+      tenantId: input.tenantId,
+      hostId: input.hostId,
+      paymentMode: mode,
+    },
+  });
+}
+
+export async function createStripeConnectAccountLink(input: {
+  accountId: string;
+  refreshUrl: string;
+  returnUrl: string;
+}) {
+  const { secretKey } = getStripeConfiguration();
+  return createStripeClient(secretKey).accountLinks.create({
+    account: input.accountId,
+    type: "account_onboarding",
+    refresh_url: input.refreshUrl,
+    return_url: input.returnUrl,
+  });
+}
+
+export async function retrieveStripeConnectAccount(accountId: string) {
+  const { secretKey } = getStripeConfiguration();
+  return createStripeClient(secretKey).accounts.retrieve(accountId);
 }
 
 export async function retrieveStripeCheckoutSession(sessionId: string) {

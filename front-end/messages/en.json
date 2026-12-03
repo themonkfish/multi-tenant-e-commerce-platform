@@ -294,7 +294,7 @@
     "salesTaxDescription": "Tax is added to prices at checkout and calculated on the merchandise subtotal after discounts, before shipping. Verify the applicable rate and tax obligations for your business.",
     "taxRate": "Tax rate (%)",
     "paymentMethods": "Payment methods",
-    "paymentMethodsDescription": "Stripe Checkout uses the platform's configured keys. Tenant-specific Stripe Connect onboarding is not available yet.",
+    "paymentMethodsDescription": "Stripe Checkout can use platform keys or an approved tenant-specific Stripe Connect account.",
     "razorpayCheckout": "Razorpay Checkout",
     "razorpayCheckoutDescription": "Show Razorpay UPI and card checkout for INR orders.",
     "phonePeCheckout": "PhonePe Checkout",
@@ -579,6 +579,24 @@
     "saveSettings": "Save storage settings",
     "testConnection": "Test connection",
     "removeStorage": "Remove storage"
+  },
+  "TenantStripeConnect": {
+    "title": "Stripe Connect",
+    "description": "Complete Stripe onboarding so card payments can be paid to this tenant's Stripe account.",
+    "country": "Country",
+    "mode": "Mode",
+    "payments": "Card payments",
+    "payouts": "Payouts",
+    "enabled": "Enabled",
+    "pending": "Pending",
+    "startOnboarding": "Start Stripe onboarding",
+    "continueOnboarding": "Continue onboarding",
+    "reviewOnboarding": "Review Stripe onboarding",
+    "disconnect": "Disconnect",
+    "countryNotConfigured": "Stripe Connect is not enabled for this platform region.",
+    "onboardingFailed": "Stripe onboarding could not be started.",
+    "disconnectFailed": "The Stripe Connect account could not be disconnected.",
+    "statusUnavailable": "Could not load Stripe Connect status."
   },
   "TenantRazorpay": {
     "title": "Razorpay payment settings",

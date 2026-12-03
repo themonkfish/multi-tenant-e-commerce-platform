@@ -1082,11 +1082,34 @@ export async function POST(request: Request) {
     }
   }
   try {
+    const stripeConnect = checkoutSettings.payments.stripeConnectConfig;
+    if (
+      stripeConnect &&
+      (!stripeConnect.chargesEnabled ||
+        !stripeConnect.detailsSubmitted ||
+        stripeConnect.mode !==
+          (process.env.NODE_ENV === "production" &&
+          process.env.STRIPE_SECRET_KEY?.startsWith("sk_live_")
+            ? "live"
+            : "test"))
+    ) {
+      await rollbackPreparedPayment();
+      return NextResponse.json(
+        { error: "stripe_connect_not_ready" },
+        { status: 503 },
+      );
+    }
     const checkout = await createStripeCheckoutSession({
       order: prepared.order,
       attempt: prepared.attempt,
       successUrl: successUrl.toString(),
       cancelUrl: cancelUrl.toString(),
+      ...(checkoutSettings.payments.stripeConnectConfig
+        ? {
+            connectedAccountId:
+              checkoutSettings.payments.stripeConnectConfig.accountId,
+          }
+        : {}),
     });
     if (!checkout.url) {
       throw new Error("Stripe did not return a hosted Checkout URL");

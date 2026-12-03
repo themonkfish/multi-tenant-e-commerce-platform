@@ -295,7 +295,7 @@
     "salesTaxDescription": "La taxe s’ajoute aux prix à la caisse et est calculée sur le sous-total des marchandises après réductions et avant livraison. Vérifiez le taux applicable et les obligations fiscales de votre entreprise.",
     "taxRate": "Taux de taxe (%)",
     "paymentMethods": "Modes de paiement",
-    "paymentMethodsDescription": "Stripe Checkout utilise les clés configurées sur la plateforme. L’inscription à Stripe Connect par tenant n’est pas encore disponible.",
+    "paymentMethodsDescription": "Stripe Checkout peut utiliser les clés de la plateforme ou un compte Stripe Connect approuvé pour le tenant.",
     "stripeCheckout": "Stripe Checkout",
     "stripeCheckoutDescription": "Afficher le paiement par carte lorsque les clés Stripe sont configurées sur la plateforme.",
     "razorpayCheckout": "Razorpay Checkout",
@@ -580,6 +580,24 @@
     "saveSettings": "Enregistrer les paramètres de stockage",
     "testConnection": "Tester la connexion",
     "removeStorage": "Supprimer le stockage"
+  },
+  "TenantStripeConnect": {
+    "title": "Stripe Connect",
+    "description": "Terminez l'inscription Stripe afin que les paiements par carte soient versés sur le compte Stripe de ce tenant.",
+    "country": "Pays",
+    "mode": "Mode",
+    "payments": "Paiements par carte",
+    "payouts": "Virements",
+    "enabled": "Activé",
+    "pending": "En attente",
+    "startOnboarding": "Commencer l'inscription Stripe",
+    "continueOnboarding": "Continuer l'inscription",
+    "reviewOnboarding": "Vérifier l'inscription Stripe",
+    "disconnect": "Déconnecter",
+    "countryNotConfigured": "Stripe Connect n'est pas activé pour cette région.",
+    "onboardingFailed": "Impossible de démarrer l'inscription Stripe.",
+    "disconnectFailed": "Impossible de déconnecter le compte Stripe Connect.",
+    "statusUnavailable": "Impossible de charger le statut Stripe Connect."
   },
   "TenantRazorpay": {
     "title": "Paramètres de paiement Razorpay",

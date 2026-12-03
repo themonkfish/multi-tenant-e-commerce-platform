@@ -583,6 +583,10 @@ Status snapshot as of 2026-12-02:
       Tenant order delivery without payment-provider credentials.
 - [ ] Add production Stripe Connect after provider-specific onboarding,
       compliance work, and confirmation of India platform eligibility.
+      Tenant Express account creation, account-link onboarding, status
+      reconciliation, and destination-charge checkout support are implemented;
+      enablement remains gated by `STRIPE_CONNECT_COUNTRY` and must not be
+      treated as regulatory approval.
 - [ ] Add regional payment gateways after the supported regions and providers
       are selected.
       PhonePe is selected as the first India regional gateway. Initial settings,
@@ -1108,6 +1112,7 @@ Before deploying the app:
    `0018_checkout_shipping.sql`, `0019_discount_codes.sql`, and
    `0020_checkout_tax.sql`, `0021_host_updates.sql`,
    `0022_host_deletion.sql`, `0023_tenant_deletion.sql`,
+
    `0024_tenant_metadata_updates.sql`, `0025_product_reviews.sql`,
    `0026_cod_order_cancellation.sql`, `0027_order_delivery_status.sql`,
    `0028_stripe_refunds.sql`, `0029_tenant_domain_removal.sql`,

@@ -9,6 +9,7 @@ import { TenantDatabaseProviderForm } from "@/features/tenant-auth/tenant-databa
 import { TenantStorageProviderForm } from "@/features/tenant-auth/tenant-storage-provider-form";
 import { TenantLogisticsProviderForm } from "@/features/tenant-auth/tenant-logistics-provider-form";
 import { TenantRazorpaySettingsForm } from "@/features/tenant-auth/tenant-razorpay-settings-form";
+import { TenantStripeConnectForm } from "@/features/tenant-auth/tenant-stripe-connect-form";
 import { TenantDataExport } from "@/features/tenant-auth/tenant-data-export";
 import {
   TenantDatabaseConnectionViewSchema,
@@ -484,6 +485,7 @@ export default async function TenantDashboardPage({
             }
           />
         </div>
+        <TenantStripeConnectForm />
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <h3 className="mb-2 font-semibold">{portalT("catalogManagement")}</h3>
           <p className="mb-4 text-sm text-slate-600">

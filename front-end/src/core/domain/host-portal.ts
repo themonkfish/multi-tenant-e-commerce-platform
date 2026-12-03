@@ -359,6 +359,16 @@ export const TenantStoreSettingsSchema = z
     payments: z
       .object({
         stripe: z.boolean().default(true),
+        stripeConnectConfig: z
+          .object({
+            accountId: z.string().startsWith("acct_").max(255),
+            mode: z.enum(["test", "live"]).default("test"),
+            country: z.string().length(2).regex(/^[A-Z]{2}$/),
+            chargesEnabled: z.boolean().default(false),
+            payoutsEnabled: z.boolean().default(false),
+            detailsSubmitted: z.boolean().default(false),
+          })
+          .optional(),
         razorpay: z.boolean().default(false),
         razorpayConfig: z
           .object({

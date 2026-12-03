@@ -47,6 +47,21 @@ describe("Stripe Checkout session creation", () => {
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test_webhook_secret");
   });
 
+  it("adds a connected-account destination transfer for tenant Stripe Connect", async () => {
+    await createStripeCheckoutSession({
+      order,
+      attempt: 1,
+      successUrl: "https://shop.example/checkout/success",
+      cancelUrl: "https://shop.example/cart",
+      connectedAccountId: "acct_tenant_test",
+    });
+
+    const [session] = createSession.mock.calls[0];
+    expect(session.payment_intent_data).toMatchObject({
+      transfer_data: { destination: "acct_tenant_test" },
+    });
+  });
+
   it("adds shipping as a separate line item and matches the saved order total", async () => {
     await createStripeCheckoutSession({
       order,

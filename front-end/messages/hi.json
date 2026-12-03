@@ -295,7 +295,7 @@
     "salesTaxDescription": "चेकआउट के समय कीमतों में टैक्स जोड़ा जाता है और छूट के बाद, शिपिंग से पहले उत्पादों के उप-योग पर गणना की जाती है। अपने व्यवसाय पर लागू दर और टैक्स दायित्व जाँचें।",
     "taxRate": "टैक्स दर (%)",
     "paymentMethods": "भुगतान के तरीके",
-    "paymentMethodsDescription": "Stripe Checkout प्लेटफ़ॉर्म पर कॉन्फ़िगर की गई कुंजियों का उपयोग करता है। टेनेंट के लिए अलग Stripe Connect सेटअप अभी उपलब्ध नहीं है।",
+    "paymentMethodsDescription": "Stripe Checkout प्लेटफ़ॉर्म कुंजियों या स्वीकृत टेनेंट Stripe Connect खाते का उपयोग कर सकता है।",
     "stripeCheckout": "Stripe Checkout",
     "stripeCheckoutDescription": "प्लेटफ़ॉर्म पर Stripe कुंजियाँ कॉन्फ़िगर होने पर कार्ड चेकआउट दिखाएँ।",
     "razorpayCheckout": "Razorpay Checkout",
@@ -580,6 +580,24 @@
     "saveSettings": "स्टोरेज सेटिंग सेव करें",
     "testConnection": "कनेक्शन टेस्ट करें",
     "removeStorage": "स्टोरेज हटाएँ"
+  },
+  "TenantStripeConnect": {
+    "title": "Stripe Connect",
+    "description": "कार्ड भुगतान इस टेनेंट के Stripe खाते में भेजने के लिए Stripe ऑनबोर्डिंग पूरी करें।",
+    "country": "देश",
+    "mode": "मोड",
+    "payments": "कार्ड भुगतान",
+    "payouts": "भुगतान",
+    "enabled": "सक्रिय",
+    "pending": "लंबित",
+    "startOnboarding": "Stripe ऑनबोर्डिंग शुरू करें",
+    "continueOnboarding": "ऑनबोर्डिंग जारी रखें",
+    "reviewOnboarding": "Stripe ऑनबोर्डिंग देखें",
+    "disconnect": "डिस्कनेक्ट करें",
+    "countryNotConfigured": "इस प्लेटफ़ॉर्म क्षेत्र के लिए Stripe Connect सक्षम नहीं है।",
+    "onboardingFailed": "Stripe ऑनबोर्डिंग शुरू नहीं हो सकी।",
+    "disconnectFailed": "Stripe Connect खाता डिस्कनेक्ट नहीं हो सका।",
+    "statusUnavailable": "Stripe Connect स्थिति लोड नहीं हो सकी।"
   },
   "TenantRazorpay": {
     "title": "Razorpay भुगतान सेटिंग",

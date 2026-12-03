@@ -186,6 +186,9 @@ export function TenantStoreSettingsForm({
       tax: { rateBasisPoints, jurisdictions },
       payments: {
         stripe: form.get("paymentStripe") === "on",
+        ...(settings.payments.stripeConnectConfig
+          ? { stripeConnectConfig: settings.payments.stripeConnectConfig }
+          : {}),
         razorpay: form.get("paymentRazorpay") === "on",
         phonepe: form.get("paymentPhonePe") === "on",
         ...(settings.payments.razorpayConfig
