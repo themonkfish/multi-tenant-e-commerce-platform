@@ -30,15 +30,17 @@ const tenantId = "550e8400-e29b-41d4-a716-446655440000";
 const hostId = "550e8400-e29b-41d4-a716-446655440010";
 const orderId = "ORD-550e8400-e29b-41d4-a716-446655440001";
 
-function shipmentRequest(body: unknown = {
-  orderId,
-  package: {
-    weightKg: 1,
-    lengthCm: 20,
-    breadthCm: 15,
-    heightCm: 10,
+function shipmentRequest(
+  body: unknown = {
+    orderId,
+    package: {
+      weightKg: 1,
+      lengthCm: 20,
+      breadthCm: 15,
+      heightCm: 10,
+    },
   },
-}) {
+) {
   return new Request(
     "http://store.localhost:3000/api/tenant/shipments/bluedart",
     {
@@ -160,7 +162,7 @@ describe("POST /api/tenant/shipments/bluedart", () => {
     );
   });
 
-  it("rejects duplicate shipment creation and provider sync failures", async () => {
+  it("retries only Tenant backend sync when the platform already has the AWB", async () => {
     setAuthorizedSession();
     const order = {
       id: orderId,
@@ -176,13 +178,20 @@ describe("POST /api/tenant/shipments/bluedart", () => {
       consumeRateLimit: vi.fn().mockResolvedValue(true),
       listTenantOrders: vi.fn().mockResolvedValue([order]),
     });
+    const updateOrderStatus = vi.fn().mockResolvedValue({
+      ...order,
+    });
+    createTenantOrderAdapter.mockResolvedValue({ updateOrderStatus });
 
     const response = await POST(shipmentRequest());
 
-    expect(response.status).toBe(409);
-    expect(await response.json()).toEqual({
-      error: "invalid_status_transition",
-    });
+    expect(response.status).toBe(200);
+    expect(createBlueDartShipment).not.toHaveBeenCalled();
+    expect(updateOrderStatus).toHaveBeenCalledWith(
+      orderId,
+      "Shipped",
+      order.fulfillment,
+    );
   });
 
   it("returns provider and Tenant backend failures as bad gateways", async () => {

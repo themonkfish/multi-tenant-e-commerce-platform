@@ -106,7 +106,11 @@ export async function POST(request: Request) {
     );
   }
   const allowed = await store.consumeRateLimit({
-    key: createRateLimitKey(request, "tenant-bluedart-shipment", session.userId),
+    key: createRateLimitKey(
+      request,
+      "tenant-bluedart-shipment",
+      session.userId,
+    ),
     limit: 10,
     windowMs: 15 * 60 * 1000,
     now: Date.now(),
@@ -120,46 +124,59 @@ export async function POST(request: Request) {
   if (!order) {
     return NextResponse.json({ error: "order_not_found" }, { status: 404 });
   }
-  if (!["Confirmed", "Processing"].includes(order.status)) {
+  if (
+    order.status !== "Confirmed" &&
+    order.status !== "Processing" &&
+    !(
+      order.status === "Shipped" &&
+      order.fulfillment?.trackingNumber &&
+      order.fulfillment?.carrier
+    )
+  ) {
     return NextResponse.json(
       { error: "invalid_status_transition" },
       { status: 409 },
     );
   }
-  if (order.fulfillment?.trackingNumber) {
+  if (order.fulfillment?.trackingNumber && order.status !== "Shipped") {
     return NextResponse.json(
       { error: "shipment_already_created" },
       { status: 409 },
     );
   }
-  let shipment;
-  try {
-    shipment = await createBlueDartShipment({
-      credentials: {
-        baseUrl: credentials.baseUrl,
-        customerCode: credentials.customerCode,
-        loginId: credentials.loginId,
-        licenseKey: credentials.licenseKey,
-      },
-      order,
-      package: parsed.data.package,
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "bluedart_create_failed";
-    return NextResponse.json({ error: message }, { status: 502 });
+  let shipment = order.fulfillment;
+  if (!shipment?.trackingNumber) {
+    try {
+      shipment = await createBlueDartShipment({
+        credentials: {
+          baseUrl: credentials.baseUrl,
+          customerCode: credentials.customerCode,
+          loginId: credentials.loginId,
+          licenseKey: credentials.licenseKey,
+        },
+        order,
+        package: parsed.data.package,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "bluedart_create_failed";
+      return NextResponse.json({ error: message }, { status: 502 });
+    }
   }
-  const updated = await store.updateCustomerOrderStatus({
-    tenantId: session.scope.id,
-    orderId: order.id,
-    status: "Shipped",
-    fulfillment: shipment,
-  });
-  if (!updated) {
-    return NextResponse.json(
-      { error: "carrier_order_update_failed" },
-      { status: 409 },
-    );
+  const previousStatus = order.status;
+  if (previousStatus !== "Shipped") {
+    const updated = await store.updateCustomerOrderStatus({
+      tenantId: session.scope.id,
+      orderId: order.id,
+      status: "Shipped",
+      fulfillment: shipment,
+    });
+    if (!updated) {
+      return NextResponse.json(
+        { error: "carrier_order_update_failed" },
+        { status: 409 },
+      );
+    }
   }
   try {
     const adapter = await createTenantOrderAdapter(
@@ -173,16 +190,21 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
-  await store.appendAuditEvent({
-    id: randomUUID(),
-    actorId: session.userId,
-    scope: session.scope,
-    action: "tenant.order.bluedart_shipment_created",
-    resourceType: "customer_order",
-    resourceId: order.id,
-    createdAt: new Date().toISOString(),
-  });
+  if (previousStatus !== "Shipped") {
+    await store.appendAuditEvent({
+      id: randomUUID(),
+      actorId: session.userId,
+      scope: session.scope,
+      action: "tenant.order.bluedart_shipment_created",
+      resourceType: "customer_order",
+      resourceId: order.id,
+      createdAt: new Date().toISOString(),
+    });
+  }
   return NextResponse.json({
-    order: { ...order, status: "Shipped", fulfillment: shipment },
+    order:
+      previousStatus === "Shipped"
+        ? order
+        : { ...order, status: "Shipped", fulfillment: shipment },
   });
 }
