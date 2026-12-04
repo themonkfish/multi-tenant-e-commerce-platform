@@ -3,17 +3,33 @@ import {
   createDefaultTenantStoreSettings,
   TenantStoreSettingsSchema,
 } from "./host-portal";
-import { CustomerOrderSchema } from "./tenant-identities";
+import {
+  CustomerDeliveryAddressSchema,
+  CustomerOrderSchema,
+} from "./tenant-identities";
 import { calculateTaxAmount, resolveTenantTaxRate } from "./tax";
 
 describe("calculateTaxAmount", () => {
+  it("rejects unknown delivery-address fields", () => {
+    expect(
+      CustomerDeliveryAddressSchema.safeParse({
+        fullName: "Test Customer",
+        line1: "1 Market Road",
+        city: "Pune",
+        state: "Maharashtra",
+        postalCode: "411001",
+        country: "IN",
+        phone: "+919876543210",
+        administrativeArea: "unexpected",
+      }).success,
+    ).toBe(false);
+  });
+
   it("calculates tax in minor units and rounds to the nearest unit", () => {
     expect(calculateTaxAmount(2250, 825)).toBe(186);
     expect(calculateTaxAmount(100, 125)).toBe(1);
     expect(calculateTaxAmount(100, 0)).toBe(0);
-    expect(calculateTaxAmount(2_147_483_647, 10_000)).toBe(
-      2_147_483_647,
-    );
+    expect(calculateTaxAmount(2_147_483_647, 10_000)).toBe(2_147_483_647);
   });
 
   it("rejects negative, fractional, or out-of-range inputs", () => {

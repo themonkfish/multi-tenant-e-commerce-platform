@@ -795,6 +795,36 @@ export function StorefrontCartPage({
                     }
                     className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900"
                     disabled={checkingOut}
+                    maxLength={
+                      field === "fullName"
+                        ? 120
+                        : field === "line1" || field === "line2"
+                          ? 200
+                          : field === "city" || field === "state"
+                            ? 100
+                            : field === "postalCode"
+                              ? 6
+                              : 13
+                    }
+                    minLength={
+                      field === "line2" || field === "postalCode"
+                        ? undefined
+                        : 1
+                    }
+                    inputMode={
+                      field === "postalCode"
+                        ? "numeric"
+                        : field === "phone"
+                          ? "tel"
+                          : "text"
+                    }
+                    pattern={
+                      field === "postalCode"
+                        ? "\\d{6}"
+                        : field === "phone"
+                          ? "\\+91[6-9]\\d{9}"
+                          : undefined
+                    }
                     onChange={(event) => {
                       setDeliveryAddress((current) => ({
                         ...current,

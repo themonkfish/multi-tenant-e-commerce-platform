@@ -73,16 +73,18 @@ export const CustomerOrderItemSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
 });
 
-export const CustomerDeliveryAddressSchema = z.object({
-  fullName: z.string().trim().min(1).max(120),
-  line1: z.string().trim().min(1).max(200),
-  line2: z.string().trim().max(200).optional(),
-  city: z.string().trim().min(1).max(100),
-  state: z.string().trim().min(1).max(100),
-  postalCode: z.string().regex(/^\d{6}$/),
-  country: z.literal("IN"),
-  phone: z.string().regex(/^\+91[6-9]\d{9}$/),
-});
+export const CustomerDeliveryAddressSchema = z
+  .object({
+    fullName: z.string().trim().min(1).max(120),
+    line1: z.string().trim().min(1).max(200),
+    line2: z.string().trim().max(200).optional(),
+    city: z.string().trim().min(1).max(100),
+    state: z.string().trim().min(1).max(100),
+    postalCode: z.string().regex(/^\d{6}$/),
+    country: z.literal("IN"),
+    phone: z.string().regex(/^\+91[6-9]\d{9}$/),
+  })
+  .strict();
 export type CustomerDeliveryAddress = z.infer<
   typeof CustomerDeliveryAddressSchema
 >;

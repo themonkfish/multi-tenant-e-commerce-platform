@@ -218,9 +218,7 @@ describe("POST /api/customer/orders Stripe checkout", () => {
       url: checkoutUrl,
     });
 
-    const response = await POST(
-      checkoutRequest(),
-    );
+    const response = await POST(checkoutRequest());
     const body = await response.json();
 
     expect(response.status).toBe(200);
@@ -466,6 +464,39 @@ describe("POST /api/customer/orders Stripe checkout", () => {
     expect(createStripeCheckoutSession).not.toHaveBeenCalled();
   });
 
+  it("rejects delivery addresses containing unknown fields", async () => {
+    getCustomerSession.mockResolvedValue({
+      userId: customerId,
+      role: "customer",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["customer:orders:read"],
+    });
+    const request = new Request(
+      "http://store.localhost:3000/api/customer/orders",
+      {
+        method: "POST",
+        headers: {
+          host: "store.localhost:3000",
+          origin: "http://store.localhost:3000",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          idempotencyKey: "550e8400-e29b-41d4-a716-446655440001",
+          deliveryAddress: {
+            ...deliveryAddress,
+            administrativeArea: "unexpected",
+          },
+          items: [{ productId: product.id, quantity: 2 }],
+        }),
+      },
+    );
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: "invalid_cart" });
+  });
+
   it("rolls back inventory and discounts when an expired Stripe retry is marked failed", async () => {
     const order = makeOrder({
       paymentAttempt: 1,
@@ -528,10 +559,7 @@ describe("POST /api/customer/orders Stripe checkout", () => {
     });
 
     const response = await POST(
-      checkoutRequest(
-        [{ productId: product.id, quantity: 1 }],
-        "SAVE10",
-      ),
+      checkoutRequest([{ productId: product.id, quantity: 1 }], "SAVE10"),
     );
 
     expect(response.status).toBe(200);
