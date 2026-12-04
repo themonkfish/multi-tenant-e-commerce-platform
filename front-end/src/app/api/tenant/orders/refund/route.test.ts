@@ -92,6 +92,33 @@ describe("POST /api/tenant/orders/refund", () => {
     });
   });
 
+  it("rejects a Stripe order whose refund balance is exhausted", async () => {
+    getTenantPortalSession.mockResolvedValue({
+      userId: "550e8400-e29b-41d4-a716-446655440020",
+      role: "tenant_owner",
+      scope: { kind: "tenant", id: tenantId, hostId },
+      permissions: ["orders:write", "refunds:write"],
+    });
+    getPlatformStore.mockReturnValue({
+      consumeRateLimit: vi.fn().mockResolvedValue(true),
+      listTenantOrders: vi.fn().mockResolvedValue([
+        {
+          id: orderId,
+          paymentMethod: "stripe",
+          paymentStatus: "paid",
+          paymentIntentId: "pi_test_1",
+          total: 2500,
+          refundedAmount: 2500,
+        },
+      ]),
+    });
+
+    const response = await POST(refundRequest());
+
+    expect(response.status).toBe(409);
+    expect(createStripeRefund).not.toHaveBeenCalled();
+  });
+
   it("requests the remaining Razorpay balance after a partial refund", async () => {
     getTenantPortalSession.mockResolvedValue({
       userId: "550e8400-e29b-41d4-a716-446655440020",

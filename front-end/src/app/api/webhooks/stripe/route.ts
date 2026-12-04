@@ -269,12 +269,17 @@ export async function POST(request: Request) {
 
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
+    if (!Number.isSafeInteger(charge.amount) || charge.amount <= 0) {
+      return NextResponse.json({ received: true });
+    }
     if (
-      !charge.refunded ||
-      !Number.isSafeInteger(charge.amount) ||
       !Number.isSafeInteger(charge.amount_refunded) ||
-      charge.amount_refunded < charge.amount
+      charge.amount_refunded < 0 ||
+      charge.amount_refunded > charge.amount
     ) {
+      return NextResponse.json({ received: true });
+    }
+    if (charge.amount_refunded === 0) {
       return NextResponse.json({ received: true });
     }
     const metadata = OrderMetadataSchema.safeParse(charge.metadata);
@@ -299,12 +304,84 @@ export async function POST(request: Request) {
     if (!order.paymentSessionId) {
       return NextResponse.json({ received: true });
     }
+    if (
+      charge.amount !== order.total ||
+      (typeof charge.currency === "string" &&
+        charge.currency.toLowerCase() !== order.currency.toLowerCase())
+    ) {
+      return NextResponse.json(
+        { error: "payment_details_mismatch" },
+        { status: 400 },
+      );
+    }
+    const refundedAmount = charge.amount_refunded;
+    if (refundedAmount > order.total) {
+      return NextResponse.json(
+        { error: "payment_details_mismatch" },
+        { status: 400 },
+      );
+    }
+    const existingRefundIds = order.refundIds ?? [];
+    const chargeRefundData = (
+      charge.refunds as unknown as { data?: Array<{ id?: string }> } | undefined
+    )?.data;
+    const chargeRefundIds =
+      chargeRefundData
+        ?.map((refund) => refund.id)
+        .filter((refundId): refundId is string => Boolean(refundId)) ?? [];
+    const refundIds = [
+      ...new Set([...existingRefundIds, ...chargeRefundIds, event.id]),
+    ].slice(-100);
+    if (
+      refundedAmount === (order.refundedAmount ?? 0) &&
+      existingRefundIds.length > 0
+    ) {
+      recordObservabilityMetric("stripe.webhook.refund_idempotent");
+      return NextResponse.json({
+        received: true,
+        partial: refundedAmount < order.total,
+      });
+    }
+    if (refundedAmount < order.total) {
+      const partial = await getPlatformStore().updateCustomerOrderPayment({
+        tenantId,
+        customerId,
+        orderId,
+        sessionId: order.paymentSessionId,
+        status: "paid",
+        refundedAmount,
+        refundIds,
+      });
+      if (!partial) {
+        return NextResponse.json(
+          { error: "refund_update_conflict" },
+          { status: 409 },
+        );
+      }
+      await getPlatformStore().appendAuditEvent({
+        id: randomUUID(),
+        actorId: "stripe-webhook",
+        scope: {
+          kind: "tenant",
+          id: tenantId,
+          hostId: await getActiveTenantHostId(getPlatformStore(), tenantId),
+        },
+        action: "tenant.order.partial_refunded",
+        resourceType: "customer_order",
+        resourceId: order.id,
+        createdAt: new Date().toISOString(),
+      });
+      recordObservabilityMetric("stripe.webhook.partial_refund");
+      return NextResponse.json({ received: true, partial: true });
+    }
     const refunded = await getPlatformStore().updateCustomerOrderPayment({
       tenantId,
       customerId,
       orderId,
       sessionId: order.paymentSessionId,
       status: "refunded",
+      refundedAmount: order.total,
+      refundIds,
     });
     if (!refunded) {
       return NextResponse.json(

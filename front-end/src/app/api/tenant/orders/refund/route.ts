@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     );
   }
   if (
-    ["razorpay", "phonepe"].includes(platformOrder.paymentMethod) &&
+    ["stripe", "razorpay", "phonepe"].includes(platformOrder.paymentMethod) &&
     (platformOrder.refundedAmount ?? 0) >= platformOrder.total
   ) {
     return NextResponse.json(

@@ -252,6 +252,69 @@ describe("Stripe payment webhook", () => {
       orderId,
       sessionId,
       status: "refunded",
+      refundedAmount: 2500,
+      refundIds: expect.arrayContaining(["evt_test_refund_1"]),
+    });
+  });
+
+  it("records a partial Stripe refund without cancelling the order", async () => {
+    const order = {
+      id: orderId,
+      tenantId,
+      customerId,
+      status: "Confirmed",
+      createdAt: "2026-10-22T12:00:00.000Z",
+      items: [],
+      total: 2500,
+      currency: "USD",
+      itemCount: 1,
+      paymentStatus: "paid",
+      paymentAttempt: 1,
+      paymentSessionId: sessionId,
+      refundedAmount: 0,
+      refundIds: [],
+      backendSyncStatus: "synced",
+    };
+    const updateCustomerOrderPayment = vi.fn().mockResolvedValue({
+      ...order,
+      refundedAmount: 500,
+    });
+    getPlatformStore.mockReturnValue({
+      getCustomerOrder: vi.fn().mockResolvedValue(order),
+      updateCustomerOrderPayment,
+      listHosts: vi.fn().mockResolvedValue([{ id: hostId, status: "active" }]),
+      listTenantsForHost: vi
+        .fn()
+        .mockResolvedValue([{ id: tenantId, hostId, status: "active" }]),
+      appendAuditEvent: vi.fn().mockResolvedValue(undefined),
+    });
+    verifyStripeWebhookEvent.mockReturnValue({
+      id: "evt_test_partial_refund",
+      type: "charge.refunded",
+      livemode: false,
+      data: {
+        object: {
+          refunded: false,
+          amount: 2500,
+          amount_refunded: 500,
+          currency: "usd",
+          metadata: { tenantId, customerId, orderId },
+          refunds: { data: [{ id: "re_partial_1" }] },
+        },
+      },
+    });
+
+    const response = await POST(webhookRequest());
+
+    expect(response.status).toBe(200);
+    expect(updateCustomerOrderPayment).toHaveBeenCalledWith({
+      tenantId,
+      customerId,
+      orderId,
+      sessionId,
+      status: "paid",
+      refundedAmount: 500,
+      refundIds: ["re_partial_1", "evt_test_partial_refund"],
     });
   });
 

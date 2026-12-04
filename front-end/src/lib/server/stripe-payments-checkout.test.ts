@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomerOrder } from "@/core/domain/tenant-identities";
 
-const { createSession } = vi.hoisted(() => ({
+const { createSession, createRefund } = vi.hoisted(() => ({
   createSession: vi.fn(),
+  createRefund: vi.fn(),
 }));
 
 vi.mock("stripe", () => ({
   default: class {
     checkout = { sessions: { create: createSession } };
+    refunds = { create: createRefund };
   },
 }));
 
-import { createStripeCheckoutSession } from "./stripe-payments";
+import {
+  createStripeCheckoutSession,
+  createStripeRefund,
+} from "./stripe-payments";
 
 const order: CustomerOrder = {
   id: "order-123",
@@ -43,6 +48,10 @@ const order: CustomerOrder = {
 describe("Stripe Checkout session creation", () => {
   beforeEach(() => {
     createSession.mockReset().mockResolvedValue({ id: "cs_test_checkout" });
+    createRefund.mockReset().mockResolvedValue({
+      id: "re_test_1",
+      status: "succeeded",
+    });
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_checkout_secret");
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test_webhook_secret");
   });
@@ -198,5 +207,43 @@ describe("Stripe Checkout session creation", () => {
       }),
     ).rejects.toThrow("Stripe Checkout order amounts do not match");
     expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("refunds only the remaining Stripe balance after a partial refund", async () => {
+    const paidOrder: CustomerOrder = {
+      ...order,
+      paymentStatus: "paid",
+      paymentIntentId: "pi_test_refund",
+      refundedAmount: 200,
+    };
+
+    await createStripeRefund({
+      order: paidOrder,
+      paymentIntentId: "pi_test_refund",
+    });
+
+    expect(createRefund).toHaveBeenCalledWith(
+      { payment_intent: "pi_test_refund", amount: 5000 },
+      expect.objectContaining({
+        idempotencyKey: "11111111-1111-4111-8111-111111111111-order-123-refund",
+      }),
+    );
+  });
+
+  it("rejects a Stripe refund when the refunded balance is exhausted", async () => {
+    const paidOrder: CustomerOrder = {
+      ...order,
+      paymentStatus: "paid",
+      paymentIntentId: "pi_test_refund",
+      refundedAmount: 5200,
+    };
+
+    await expect(
+      createStripeRefund({
+        order: paidOrder,
+        paymentIntentId: "pi_test_refund",
+      }),
+    ).rejects.toThrow("Stripe order refund balance is not refundable");
+    expect(createRefund).not.toHaveBeenCalled();
   });
 });

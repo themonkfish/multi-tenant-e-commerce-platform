@@ -293,9 +293,18 @@ export async function createStripeRefund(input: {
   if (!input.paymentIntentId) {
     throw new Error("A Stripe payment intent is required");
   }
+  const alreadyRefunded = input.order.refundedAmount ?? 0;
+  if (
+    !Number.isSafeInteger(alreadyRefunded) ||
+    alreadyRefunded < 0 ||
+    alreadyRefunded >= input.order.total
+  ) {
+    throw new Error("Stripe order refund balance is not refundable");
+  }
+  const remainingAmount = input.order.total - alreadyRefunded;
   const { secretKey } = getStripeConfiguration();
   return createStripeClient(secretKey).refunds.create(
-    { payment_intent: input.paymentIntentId, amount: input.order.total },
+    { payment_intent: input.paymentIntentId, amount: remainingAmount },
     {
       idempotencyKey: `${input.order.tenantId}-${input.order.id}-refund`,
       ...(input.connectedAccountId
