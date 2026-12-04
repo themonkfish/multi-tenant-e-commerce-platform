@@ -25,10 +25,10 @@ describe("observability", () => {
   });
   it("formats tenant-scoped Prometheus counters", () => {
     resetObservabilityMetricsForTests();
-    recordScopedObservabilityMetric(
-      "carrier.webhook.sync_failed",
-      { hostId: "host-1", tenantId: "tenant-1" },
-    );
+    recordScopedObservabilityMetric("carrier.webhook.sync_failed", {
+      hostId: "host-1",
+      tenantId: "tenant-1",
+    });
     expect(formatPrometheusMetrics()).toContain(
       'ecommerce_scoped_event_total{event="carrier_webhook_sync_failed",host_id="host-1",tenant_id="tenant-1"} 1',
     );
@@ -68,5 +68,38 @@ describe("observability", () => {
       orderId: "ORD-1",
     });
     spy.mockRestore();
+  });
+
+  it("delivers error records to a configured HTTPS webhook", () => {
+    vi.stubEnv(
+      "OBSERVABILITY_ERROR_WEBHOOK_URL",
+      "https://alerts.example.test/ecommerce",
+    );
+    vi.stubEnv("OBSERVABILITY_ERROR_WEBHOOK_TOKEN", "observability-token");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 202 }));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    createStructuredLogger({
+      tenantId: "tenant-1",
+      requestId: "request-1",
+    }).error("tenant.operation_failed", new Error("backend unavailable"), {
+      orderId: "ORD-1",
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://alerts.example.test/ecommerce",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer observability-token",
+          "Content-Type": "application/json",
+        }),
+      }),
+    );
+    spy.mockRestore();
+    fetchSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 });

@@ -940,14 +940,16 @@ implemented by selecting a platform-store option.
 | `STRIPE_CONNECT_COUNTRY`            | Optional Connect gate                                | Uppercase two-letter country approved for tenant Express accounts.                                                                                          |
 | `STRIPE_CONNECT_ENABLED`            | Optional Connect gate                                | Set to `true` only after platform eligibility and compliance approval; defaults to fail-closed `false`.                                                     |
 | `STRIPE_CONNECT_APPROVAL_CONFIRMED` | Optional Connect gate                                | Set to `true` only after written Stripe/compliance approval for the configured platform country.                                                            |
-| `PHONEPE_LIVE_ENABLED`          | Optional PhonePe gate                                 | Set to `true` only after written live gateway approval.                                                                                                        |
-| `PHONEPE_LIVE_APPROVAL_CONFIRMED` | Optional PhonePe gate                               | Set to `true` only after provider/compliance approval for live PhonePe checkout.                                                                                |
+| `PHONEPE_LIVE_ENABLED`              | Optional PhonePe gate                                | Set to `true` only after written live gateway approval.                                                                                                     |
+| `PHONEPE_LIVE_APPROVAL_CONFIRMED`   | Optional PhonePe gate                                | Set to `true` only after provider/compliance approval for live PhonePe checkout.                                                                            |
 | `NEXT_PUBLIC_PLATFORM_DOMAIN`       | Optional                                             | Public platform hostname setting. It is not a tenant-domain resolver; the current setup flow persists the platform domain that is entered during bootstrap. |
 | `RESEND_API_KEY`                    | Optional for invitation email                        | Server-only API key used to deliver Host/Tenant invitations through Resend.                                                                                 |
 | `INVITATION_EMAIL_FROM`             | With `RESEND_API_KEY`                                | Verified sender address/name, such as `Platform <noreply@example.com>`. Leave both values blank for manual invitation links.                                |
 | `CARRIER_WEBHOOK_SECRET`            | Optional for generic carrier events                  | HMAC-SHA256 signing secret for `POST /api/webhooks/carrier`; use `sha256=<hex>` or raw hex in `x-carrier-signature`.                                        |
 | `SHIPROCKET_WEBHOOK_TOKEN`          | Optional for Shiprocket tracking events              | At least 16 characters; sent by Shiprocket in `x-api-key` to `POST /api/webhooks/logistics?tenantId=<tenant-uuid>`.                                         |
 | `OBSERVABILITY_METRICS_TOKEN`       | Optional for metrics scraping                        | Bearer token required to access `GET /api/metrics` Prometheus-text output.                                                                                  |
+| `OBSERVABILITY_ERROR_WEBHOOK_URL`   | Optional external error delivery                     | HTTPS-only webhook URL for structured application error records. Delivery is best-effort and bounded.                                                       |
+| `OBSERVABILITY_ERROR_WEBHOOK_TOKEN` | Optional external error authentication               | Bearer token sent to `OBSERVABILITY_ERROR_WEBHOOK_URL`; do not log or expose this value.                                                                    |
 | `NODE_ENV`                          | Set by Next.js                                       | Use the standard `development`, `test`, or `production` values.                                                                                             |
 
 Do not put tenant-specific backend, storage, or payment secrets in this file;
@@ -1125,6 +1127,10 @@ CARRIER_WEBHOOK_SECRET=<at-least-16-random-characters>
 SHIPROCKET_WEBHOOK_TOKEN=<at-least-16-random-characters>
 # Optional bearer token for protected Prometheus metrics scraping.
 OBSERVABILITY_METRICS_TOKEN=<at-least-16-random-characters>
+# Optional HTTPS webhook for structured error delivery.
+OBSERVABILITY_ERROR_WEBHOOK_URL=https://alerts.example.internal/ecommerce
+# Optional bearer token for the error webhook.
+OBSERVABILITY_ERROR_WEBHOOK_TOKEN=<random-bearer-token>
 ```
 
 Generate secrets on a trusted machine; for example, PowerShell commands in the

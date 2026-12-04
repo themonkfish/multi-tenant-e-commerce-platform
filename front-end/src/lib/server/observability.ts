@@ -32,6 +32,33 @@ function errorFields(error: unknown) {
   return { errorMessage: String(error).slice(0, 500) };
 }
 
+function deliverExternalError(payload: {
+  level: "error";
+  event: string;
+  timestamp: string;
+  [key: string]: unknown;
+}) {
+  const webhookUrl = process.env.OBSERVABILITY_ERROR_WEBHOOK_URL?.trim();
+  if (!webhookUrl) return;
+  try {
+    const parsed = new URL(webhookUrl);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+      return;
+  } catch {
+    return;
+  }
+  const token = process.env.OBSERVABILITY_ERROR_WEBHOOK_TOKEN?.trim();
+  void fetch(webhookUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(5_000),
+  }).catch(() => undefined);
+}
+
 const startedAt = Date.now();
 const counters = new Map<string, number>();
 const scopedCounters = new Map<string, number>();
@@ -140,16 +167,16 @@ export function createStructuredLogger(context: ObservabilityContext = {}) {
       );
     },
     error(event: string, error: unknown, fields: Record<string, unknown> = {}) {
-      console.error(
-        JSON.stringify({
-          level: "error",
-          event,
-          timestamp: new Date().toISOString(),
-          ...base,
-          ...errorFields(error),
-          ...fields,
-        }),
-      );
+      const record = {
+        level: "error" as const,
+        event,
+        timestamp: new Date().toISOString(),
+        ...base,
+        ...errorFields(error),
+        ...fields,
+      };
+      console.error(JSON.stringify(record));
+      deliverExternalError(record);
     },
   };
 }

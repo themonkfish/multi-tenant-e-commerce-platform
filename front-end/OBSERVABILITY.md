@@ -10,6 +10,13 @@ Use HTTPS in production and store the metrics bearer token in your monitoring
 provider's secret manager. Never expose the token or `/api/metrics` response in
 source control, logs, screenshots, or chat.
 
+For external error delivery, set `OBSERVABILITY_ERROR_WEBHOOK_URL` to an HTTPS
+endpoint. Optionally set `OBSERVABILITY_ERROR_WEBHOOK_TOKEN`; when present, the
+logger sends it as a bearer token. Delivery is bounded to five seconds and
+never affects application response handling. Only structured fields already
+present in the log record are sent; do not add secrets or payload bodies to
+`createStructuredLogger(...).error()` calls.
+
 ## Production deployment
 
 1. Replace `ecommerce.example.com` in `observability/prometheus.yml`.
